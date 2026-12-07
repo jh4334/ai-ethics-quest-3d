@@ -1,121 +1,26 @@
-// 오프라인 서비스워커 — 학교 와이파이가 불안정해도 한 번 연 태블릿에선 계속 동작한다.
-// 전략: 페이지 이동(navigate)은 네트워크 우선(새 배포 즉시 반영) + 실패 시 캐시 폴백,
-// 해시 파일명 에셋(/assets/)은 캐시 우선(불변 파일이라 재다운로드 불필요).
-const CACHE_PREFIX = 'ethics-quest-h17-';
-const CACHE = `${CACHE_PREFIX}v16-topdown-storybook`;
-const LAZY_CACHE = `${CACHE_PREFIX}environment`;
-const ENTRY_DOCUMENTS = ['./index.html', './illustrated.html'];
-const ARCHIVE_DOCUMENTS = ['./reboot.html', './legacy.html'];
-const LAZY_ASSET_PREFIXES = ['./assets/reboot/environment/'];
-const CORE = ['./', ...ENTRY_DOCUMENTS, './manifest.webmanifest', './icon.svg'];
+// 예전 3D 게임이 기기에 설치해 둔 서비스워커를 치우는 파일. 새 게임은 서비스워커를 쓰지 않는다.
+// 예전 게임을 해 본 기기가 이 주소로 새 파일을 확인하러 오므로 지우면 안 된다.
+// 같은 도메인의 다른 게임 캐시는 건드리지 않도록 이 게임이 쓰던 이름만 지운다.
+const OLD_CACHES = /^ethics-(quest|isle)-/;
 
-async function readEntryAssets({ includeLazy = false } = {}) {
-  const assets = new Set();
-  for (const entry of ENTRY_DOCUMENTS) {
-    const response = await fetch(entry, { cache: 'no-cache' });
-    const html = await response.text();
-    for (const match of html.matchAll(/(?:src|href)="(\.?\/?assets\/[^"]+)"/g)) {
-      assets.add(match[1].startsWith('.') ? match[1] : `./${match[1].replace(/^\//, '')}`);
-    }
-  }
-  return [...assets];
-}
-
-self.addEventListener('install', (event) => {
-  // 첫 방문에서 곧바로 오프라인이 가능해야 한다(교실: 와이파이가 언제 끊길지 모른다).
-  // SW가 페이지를 제어하기 전에 받아진 해시 에셋은 fetch 핸들러를 안 거치므로,
-  // 설치 시점에는 셸·인물 에셋만 캐시하고 장별 환경은 실제 진입 때 채운다.
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      await cache.addAll(CORE);
-      try {
-        const assets = await readEntryAssets();
-        for (const asset of assets) await cache.add(asset);
-      } catch (error) {
-        // 프리캐시 실패는 치명적이지 않다 — 런타임 캐시가 이후 요청을 채운다.
-      }
-      await self.skipWaiting();
-    })()
-  );
-});
+self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // 구버전 캐시 통째 정리.
       const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => OLD_CACHES.test(key)).map((key) => caches.delete(key)));
+      const pages = await self.clients.matchAll({ type: 'window' });
+      await self.registration.unregister();
+      // 열려 있던 옛 화면을 새 첫 화면으로 바꾼다. 옛 illustrated.html 등은 이제 없으므로 주소도 첫 화면으로 맞춘다.
+      const home = new URL(self.registration.scope);
       await Promise.all(
-        keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE && key !== LAZY_CACHE)
-          .map((key) => caches.delete(key))
+        pages.map((page) => {
+          const url = new URL(page.url);
+          const isHome = url.pathname === home.pathname || url.pathname === `${home.pathname}index.html`;
+          return page.navigate(isHome ? page.url : home.href).catch(() => {});
+        }),
       );
-      // 같은 캐시 안에 남은 스테일 해시 에셋 정리: 현재 진입 문서가 참조하지 않는
-      // /assets/ 항목을 지운다(배포가 거듭돼도 캐시가 무한히 불지 않게 — 루프5 리뷰 반영).
-      try {
-        const live = new Set((await readEntryAssets({ includeLazy: true })).map((asset) => asset.replace(/^\.?\//, '')));
-        for (const cacheName of [CACHE, LAZY_CACHE]) {
-          const cache = await caches.open(cacheName);
-          const entries = await cache.keys();
-          await Promise.all(
-            entries
-              .filter((request) => {
-                const path = new URL(request.url).pathname;
-                const assetIdx = path.indexOf('assets/');
-                return assetIdx >= 0 && !live.has(path.slice(assetIdx));
-              })
-              .map((request) => cache.delete(request))
-          );
-        }
-      } catch (error) {
-        // 오프라인 중 activate면 정리를 건너뛴다 — 다음 온라인 activate에서 처리된다.
-      }
-      await self.clients.claim();
-    })()
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const requestUrl = new URL(request.url);
-  const scopeUrl = new URL(self.registration.scope);
-  if (request.method !== 'GET' || requestUrl.origin !== scopeUrl.origin) {
-    return;
-  }
-  if (request.mode === 'navigate') {
-    // 네트워크 우선: 온라인이면 항상 최신 index를 받고 캐시를 갱신한다.
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (!response.ok) throw new Error(`navigation failed: ${response.status}`);
-        const cache = await caches.open(CACHE);
-        await cache.put(request, response.clone());
-        return response;
-      } catch {
-        const exact = await caches.match(request, { ignoreSearch: true });
-        if (exact) return exact;
-        const archive = ARCHIVE_DOCUMENTS.find((entry) => requestUrl.pathname.endsWith(entry.slice(1)));
-        const fallback = archive ?? (requestUrl.pathname.endsWith('/illustrated.html') ? './illustrated.html' : './index.html');
-        return caches.match(fallback);
-      }
-    })());
-    return;
-  }
-  // 에셋: 캐시 우선 + 최초 응답을 캐시에 적재.
-  event.respondWith(
-    caches.match(request, { ignoreVary: true }).then((hit) => {
-      if (hit) {
-        return hit;
-      }
-      return fetch(request).then(async (response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          const cacheName = requestUrl.pathname.includes('/assets/reboot/environment/') ? LAZY_CACHE : CACHE;
-          const cache = await caches.open(cacheName);
-          await cache.put(request, copy);
-        }
-        return response;
-      });
-    })
+    })(),
   );
 });

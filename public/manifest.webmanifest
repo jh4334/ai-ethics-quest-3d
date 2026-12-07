@@ -1,19 +1,12 @@
 {
-  "name": "하루와 사라진 이름 — 3D 팝업 동화",
-  "short_name": "하루와 사라진 이름",
-  "description": "금빛 실을 따라 사라진 친구 하루의 이름을 되찾는 6장 3D 팝업 동화",
+  "name": "하루와 사라진 이름",
+  "short_name": "하루",
+  "description": "AI 도우미 도트의 갈림길에서 내가 고른 말이 하루의 이름을 바꾸는 6주 이야기",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#09122c",
-  "theme_color": "#09122c",
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ]
+  "background_color": "#1a2140",
+  "theme_color": "#1a2140",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
