@@ -1,10 +1,15 @@
-import { useEffect, useSyncExternalStore, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useSyncExternalStore, type ComponentType } from "react";
 
 import { currentPath, watchPath } from "@/link";
+import { Gate2D } from "@/proto/Gate2D";
+import { ProtoList } from "@/proto/ProtoList";
 import { RaiseDot } from "@/routes/index";
 import { HaruChapter1 } from "@/routes/puzzle";
 import { Scenes } from "@/routes/scenes";
 import { TeacherBoard } from "@/routes/teacher";
+
+// 3D는 무거우므로 그 화면을 열 때만 내려받는다
+const Gate3D = lazy(() => import("@/proto/Gate3D"));
 
 const HOME = { title: "하루와 사라진 이름", Page: RaiseDot };
 const PAGES: Record<string, { title: string; Page: ComponentType }> = {
@@ -12,6 +17,10 @@ const PAGES: Record<string, { title: string; Page: ComponentType }> = {
   "/teacher": { title: "하루와 사라진 이름 · 선생님 화면", Page: TeacherBoard },
   "/scenes": { title: "하루와 사라진 이름 · 장면 골라 보기", Page: Scenes },
   "/puzzle": { title: "하루와 사라진 이름 · 분실물 표 퍼즐", Page: HaruChapter1 },
+  // 새 이야기 시안. 첫 화면에서는 연결하지 않는다
+  "/proto": { title: "새 이야기 시안", Page: ProtoList },
+  "/proto2d": { title: "새 이야기 시안 · 2D", Page: Gate2D },
+  "/proto3d": { title: "새 이야기 시안 · 3D", Page: Gate3D },
 };
 
 /** 주소의 # 뒤를 보고 화면을 고른다. 모르는 주소는 첫 화면으로 보낸다. */
@@ -22,5 +31,9 @@ export function App() {
     document.title = title;
     window.scrollTo(0, 0);
   }, [title]);
-  return <Page />;
+  return (
+    <Suspense fallback={null}>
+      <Page />
+    </Suspense>
+  );
 }

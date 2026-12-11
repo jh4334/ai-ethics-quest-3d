@@ -1,0 +1,564 @@
+/* 시안(1-1 교문). 2D와 3D가 함께 쓰는 모양. */
+.pg {
+  --ink: #1f2a4a;
+  --pencil: #f2c14e;
+  --blue: #7cc7ff;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #1a2140;
+  color: #fff8e6;
+  font-family: "Gowun Dodum", system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pg button,
+.pg a {
+  font: inherit;
+  cursor: pointer;
+}
+.pg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* ---------- 위쪽 표시 ---------- */
+.pg-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 16px;
+  background: linear-gradient(#0b1026cc, #0b102600);
+  font-size: 0.95rem;
+}
+.pg-hud span {
+  opacity: 0.85;
+}
+.pg-hud a {
+  margin-left: auto;
+  color: #fff8e6;
+  opacity: 0.8;
+}
+.pg-scan {
+  position: absolute;
+  top: 46px;
+  left: 16px;
+  z-index: 4;
+  padding: 4px 10px;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  color: var(--blue);
+  background: #0b1026aa;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+.pg[data-phase="card"] .pg-scan,
+.pg[data-phase="end"] .pg-scan {
+  display: none;
+}
+
+/* ---------- 대사 ---------- */
+.pg-cap {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 6;
+  transform: translateX(-50%);
+  width: min(880px, calc(100% - 24px));
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 16px 20px 14px;
+  border: 2px solid #fff8e633;
+  border-radius: 16px;
+  background: #0b1026e6;
+  color: #fff8e6;
+  animation: pg-up 0.3s ease-out both;
+}
+.pg-cap b {
+  color: var(--pencil);
+  font-size: 0.95rem;
+}
+.pg-cap.who-화면 b,
+.pg-cap.who-화면 span {
+  color: var(--blue);
+  font-family: ui-monospace, monospace;
+}
+.pg-cap span {
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+.pg-cap em {
+  justify-self: end;
+  font-style: normal;
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+@keyframes pg-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+/* ---------- 버튼 ---------- */
+.pg-btn {
+  display: inline-block;
+  border: 2px solid var(--ink);
+  background: var(--pencil);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 12px 18px;
+  min-height: 48px;
+  font-size: 1.05rem;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--ink);
+}
+.pg-btn.ghost {
+  background: #fff8e6;
+}
+.pg-act {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 6;
+  transform: translateX(-50%);
+  width: min(880px, calc(100% - 24px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #0b1026cc;
+}
+.pg-act p {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.5;
+}
+
+/* ---------- 살펴본 것 ---------- */
+.pg-clue {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 7;
+  transform: translateX(-50%);
+  width: min(640px, calc(100% - 24px));
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #fff8e6;
+  color: var(--ink);
+  box-shadow: 0 10px 30px #0008;
+  animation: pg-up 0.3s ease-out both;
+}
+.pg-clue small {
+  opacity: 0.6;
+}
+.pg-clue b {
+  display: block;
+  font-size: 1.3rem;
+  margin: 2px 0 6px;
+}
+.pg-clue p {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+.pg-clue .opens {
+  padding: 8px 10px;
+  border-left: 4px solid var(--pencil);
+  background: #f2c14e33;
+}
+.pg-clue .sol {
+  opacity: 0.75;
+}
+
+/* ---------- 고르기 ---------- */
+.pg-choices,
+.pg-decide {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 6;
+  transform: translateX(-50%);
+  width: min(880px, calc(100% - 24px));
+  display: grid;
+  gap: 8px;
+  animation: pg-up 0.3s ease-out both;
+}
+.pg-decide > p {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #0b1026e6;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+.pg-decide > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+.pg-opt {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 12px 16px;
+  min-height: 52px;
+  border: 2px solid #fff8e655;
+  border-radius: 14px;
+  background: #0b1026e6;
+  color: #fff8e6;
+  font-size: 1.12rem;
+  line-height: 1.45;
+}
+.pg-opt:hover:not(:disabled) {
+  border-color: var(--pencil);
+}
+.pg-opt small {
+  font-size: 0.82rem;
+  opacity: 0.7;
+}
+.pg-opt.from-clue {
+  border-color: var(--pencil);
+}
+.pg-opt.from-clue small {
+  color: var(--pencil);
+  opacity: 1;
+}
+.pg-opt.locked {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+/* ---------- 마지막 기록 ---------- */
+.pg-card {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  margin: auto;
+  width: min(620px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 22px;
+  border-radius: 18px;
+  background: #fff8e6;
+  color: var(--ink);
+  box-shadow: 0 16px 50px #000a;
+  animation: pg-in 0.4s ease-out both;
+}
+@keyframes pg-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.pg-card small {
+  opacity: 0.6;
+}
+.pg-card h2 {
+  margin: 2px 0 12px;
+  font-size: 1.25rem;
+  font-family: ui-monospace, monospace;
+}
+.pg-card ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.pg-card li {
+  padding: 8px 10px;
+  border: 1.5px dashed #1f2a4a55;
+  border-radius: 10px;
+  text-align: center;
+  opacity: 0.55;
+}
+.pg-card li.known {
+  opacity: 0.8;
+  border-style: solid;
+}
+.pg-card li.mine {
+  opacity: 1;
+  border: 2px solid var(--ink);
+  background: var(--pencil);
+}
+.pg-flip {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff8e6;
+}
+.pg-flip p {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  line-height: 1.55;
+}
+.pg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ---------- 2D 무대 ---------- */
+.pg-bg {
+  position: absolute;
+  inset: -4%;
+  background: 50% 55% / cover;
+  filter: saturate(calc(1 - var(--rain, 0) * 0.12)) brightness(calc(0.95 - var(--rain, 0) * 0.07));
+  transition:
+    transform 1.2s,
+    filter 1s;
+}
+.pg-2d.talking .pg-bg {
+  transform: scale(1.22) translateY(4%);
+  filter: blur(3px) brightness(0.62);
+}
+.pg-rain {
+  position: absolute;
+  inset: -20% 0 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: calc(0.28 + var(--rain, 0) * 0.16);
+  background: repeating-linear-gradient(
+    100deg,
+    transparent 0 22px,
+    #ffffff66 22px 23px,
+    transparent 23px 47px
+  );
+  background-size: 180px 260px;
+  animation: pg-fall calc(0.75s - var(--rain, 0) * 0.1s) linear infinite;
+}
+@keyframes pg-fall {
+  to {
+    background-position: -46px 260px;
+  }
+}
+.pg-kids {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  z-index: 2;
+  height: 34%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5vw;
+  transition:
+    height 0.9s,
+    bottom 0.9s,
+    transform 1.6s ease-in,
+    opacity 1.2s;
+}
+.pg-2d.talking .pg-kids {
+  height: 70%;
+  bottom: -4%;
+}
+.pg-kids img {
+  max-width: none;
+  width: auto;
+  transition:
+    filter 0.4s,
+    transform 0.4s;
+  filter: drop-shadow(0 6px 10px #0006);
+}
+.pg-kids .k-haru {
+  height: 100%;
+}
+.pg-kids .k-sol {
+  height: 72%;
+  animation: pg-shiver 0.12s linear infinite alternate;
+}
+@keyframes pg-shiver {
+  to {
+    transform: translateX(calc(1px + var(--rain, 0) * 1px));
+  }
+}
+.pg-2d.talking .pg-kids:not(.say-haru) .k-haru,
+.pg-2d.talking .pg-kids:not(.say-sol) .k-sol {
+  filter: brightness(0.72) drop-shadow(0 6px 10px #0006);
+}
+.pg-box {
+  position: absolute;
+  inset: -4% -6%;
+  border: 2px solid var(--blue);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.pg-box i {
+  position: absolute;
+  top: -1.5em;
+  left: -2px;
+  padding: 1px 8px;
+  background: var(--blue);
+  color: #0b1026;
+  font-style: normal;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.pg-2d.talking .pg-box {
+  opacity: 0.35;
+}
+.pg-dot {
+  position: absolute;
+  right: 4%;
+  bottom: 30%;
+  z-index: 2;
+  height: 26%;
+  opacity: 0;
+  transform: translateX(30px);
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+  filter: drop-shadow(0 0 18px #ffe08a99);
+}
+.pg-dot.on {
+  opacity: 1;
+  transform: none;
+}
+.pg-spot {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: #fff8e6;
+}
+.pg-spot b {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--pencil);
+  color: var(--ink);
+  font-size: 1.3rem;
+  animation: pg-pulse 1.4s ease-in-out infinite;
+}
+.pg-spot span {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #0b1026cc;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.pg-spot:disabled b {
+  animation: none;
+  background: #cfd5e2;
+  opacity: 0.7;
+}
+.pg-spot.done b {
+  background: #9fd8b0;
+  opacity: 1;
+}
+@keyframes pg-pulse {
+  50% {
+    box-shadow: 0 0 0 10px #f2c14e33;
+  }
+}
+/* 결말: 아이들이 어디로 가는가 */
+.pg-2d.end-a .pg-kids,
+.pg-2d.end-e .pg-kids,
+.pg-2d.end-f .pg-kids {
+  transition-delay: 2.5s;
+  transform: translateX(-50%) scale(0.55) translateY(-30%);
+  opacity: 0;
+}
+.pg-2d.end-c .pg-kids {
+  transition-delay: 3s;
+  transform: translateX(-190%);
+  opacity: 0;
+}
+.pg-2d.end-d .pg-kids {
+  transition-delay: 2.2s;
+  transition-duration: 0.7s;
+  transform: translateX(140%);
+  opacity: 0;
+}
+.pg-2d.end-b .pg-kids .k-sol {
+  animation: none;
+  transition: all 1.6s ease-in 2.5s;
+  transform: scale(0.6) translateY(-40%);
+  opacity: 0;
+}
+.pg-2d.end-f::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow: inset 0 0 120px #ff3b3b88;
+}
+
+/* ---------- 시안 목록 ---------- */
+.pg-list {
+  position: static;
+  min-height: 100vh;
+  overflow: auto;
+  display: grid;
+  place-content: center;
+  gap: 16px;
+  padding: 24px;
+}
+.pg-list h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.pg-list p {
+  margin: 0;
+  max-width: 620px;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+.pg-list .pg-row a {
+  flex: 1 1 220px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .pg-cap span {
+    font-size: 1.08rem;
+  }
+  .pg-opt {
+    font-size: 1rem;
+    padding: 10px 12px;
+  }
+  .pg-spot span {
+    font-size: 0.78rem;
+  }
+  .pg-kids {
+    height: 26%;
+    bottom: 20%;
+  }
+  .pg-2d.talking .pg-kids {
+    height: 48%;
+    bottom: 26%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-rain,
+  .pg-kids .k-sol,
+  .pg-spot b {
+    animation: none;
+  }
+}

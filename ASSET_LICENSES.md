@@ -16,6 +16,8 @@
 | `poster_firefly.jpg` | 3주차 축제 포스터 | 크기 줄이기 |
 | `poster_pencil.jpg` | 3주차 포스터 아래의 연필 밑그림 | `poster_firefly.jpg`를 코드로 연필선처럼 바꿈 |
 
+`bg_gate.jpg`와 `sol_{cold,smile}.webp`는 새 이야기 시안(1-1 교문)의 배경과 솔이다. 같은 방법으로 만들었고 크기 줄이기, 자르기, 배경 투명 처리를 했다.
+
 `public/icon.svg`와 분실물 퍼즐의 그림은 코드로 직접 그린 벡터다.
 
 ## 소리
@@ -38,6 +40,7 @@ Google Fonts에서 불러온다. 저장소에는 글꼴 파일이 없다.
 | React, React DOM | 화면 | MIT |
 | qrcode | 학생 결과 QR 만들기 | MIT |
 | jsQR | 선생님 화면에서 QR 읽기 | Apache-2.0 |
+| three.js | 새 이야기 3D 시안(`#/proto3d`)의 공간. 모델 파일 없이 기본 도형만 쓴다 | MIT |
 | Tailwind CSS 4.3.5 Preflight | `src/base.css`의 기본 스타일 초기화 | MIT |
 
 ## 예전 게임
