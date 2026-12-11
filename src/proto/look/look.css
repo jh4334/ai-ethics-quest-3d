@@ -1,0 +1,119 @@
+/* 3D 시안 비교 화면 */
+.lk-tabs {
+  position: absolute;
+  z-index: 9;
+  top: 10px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #1a2140cc;
+  backdrop-filter: blur(6px);
+}
+.lk-tabs a {
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: #fff8e6;
+  text-decoration: none;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.lk-tabs a.on {
+  background: var(--pencil);
+  color: var(--ink);
+  font-weight: bold;
+}
+.lk-spot {
+  translate: -50% -50%;
+  transition: opacity 0.3s;
+}
+.lk-spot.off {
+  opacity: 0;
+  pointer-events: none;
+}
+/* 2안: 도트의 눈. 아래쪽은 도트의 화면 테두리로 가린다 */
+.lk-eye {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 42%, transparent 70%, #0b1430aa 100%),
+    linear-gradient(to top, #0b1430 0 6%, #0b1430cc 12%, transparent 26%);
+  box-shadow: inset 0 0 0 3px #7cc7ff44;
+}
+.lk-pano .pg-canvas {
+  cursor: grab;
+}
+.lk-pano .pg-canvas:active {
+  cursor: grabbing;
+}
+.lk-done {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+}
+.lk-done p {
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+.lk-help {
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  top: 56px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #1a2140b3;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.lk-screen {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 22%;
+  translate: -50% 0;
+  padding: 10px 18px;
+  border: 2px solid var(--blue);
+  border-radius: 12px;
+  background: #0b1430e6;
+  color: var(--blue);
+  font-weight: bold;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 24px #7cc7ff66;
+  animation: pg-in 0.35s ease-out both;
+}
+.lk-joy {
+  position: absolute;
+  z-index: 6;
+  left: 18px;
+  bottom: 18px;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: #ffffff22;
+  border: 2px solid #ffffff55;
+  touch-action: none;
+}
+.lk-joy i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: #fff8e6cc;
+}
+.lk-near {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  bottom: 120px;
+  translate: -50% 0;
+}
