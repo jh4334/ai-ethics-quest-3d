@@ -1,4 +1,4 @@
-import "./proto.css";
+import "@/story/stage.css";
 
 /** 새 이야기 1-1 장면을 2D와 3D로 만든 시안 목록. */
 export function ProtoList() {
@@ -10,10 +10,13 @@ export function ProtoList() {
         방식만 다릅니다. 5분쯤 걸립니다.
       </p>
       <div className="pg-row">
-        <a className="pg-btn" href="#/proto2d">
+        <a className="pg-btn" href="#/ch1">
+          1장 (2D, 세 장면)
+        </a>
+        <a className="pg-btn ghost" href="#/proto2d">
           2D 시안
         </a>
-        <a className="pg-btn" href="#/proto3d">
+        <a className="pg-btn ghost" href="#/proto3d">
           3D 시안
         </a>
       </div>

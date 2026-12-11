@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useSyncExternalStore, type ComponentType } f
 import { currentPath, watchPath } from "@/link";
 import { Gate2D } from "@/proto/Gate2D";
 import { ProtoList } from "@/proto/ProtoList";
+import { Story } from "@/story/Story";
 import { RaiseDot } from "@/routes/index";
 import { HaruChapter1 } from "@/routes/puzzle";
 import { Scenes } from "@/routes/scenes";
@@ -19,6 +20,7 @@ const PAGES: Record<string, { title: string; Page: ComponentType }> = {
   "/puzzle": { title: "하루와 사라진 이름 · 분실물 표 퍼즐", Page: HaruChapter1 },
   // 새 이야기 시안. 첫 화면에서는 연결하지 않는다
   "/proto": { title: "새 이야기 시안", Page: ProtoList },
+  "/ch1": { title: "하루와 사라진 이름 · 1장", Page: Story },
   "/proto2d": { title: "새 이야기 시안 · 2D", Page: Gate2D },
   "/proto3d": { title: "새 이야기 시안 · 3D", Page: Gate3D },
 };

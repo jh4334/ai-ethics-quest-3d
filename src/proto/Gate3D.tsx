@@ -4,7 +4,7 @@ import { CLUES, looksLeft } from "./gate";
 import { GateUI } from "./GateUI";
 import { useGate } from "./useGate";
 import { buildWorld, type Live, type Near } from "./world";
-import "./proto.css";
+import "@/story/stage.css";
 
 /** 3D 시안: 도트가 되어 교문 안을 직접 돌아다닌다. */
 export default function Gate3D() {
