@@ -1,0 +1,433 @@
+/* 1장 화면: 인물, 약도, 흐름도. 바탕 모양은 stage.css */
+
+.st .pg-bg {
+  transition:
+    transform 1.2s,
+    filter 1s,
+    background-image 0.6s;
+}
+/* 화면 밖으로 나간 그림 때문에 무대가 밀리지 않게 한다 */
+.pg.st {
+  overflow: clip;
+}
+.st-aside {
+  display: block;
+}
+.st-who {
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--pencil);
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+.st-energy {
+  color: #ffb3a0;
+  letter-spacing: 0.05em;
+}
+
+.st-shadow,
+.st-paper,
+.st-board,
+.st-badge {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.st-shadow {
+  height: 48%;
+  bottom: 22%;
+  left: 74%;
+  z-index: 1;
+  filter: drop-shadow(3px 4px 3px #261b2930);
+}
+.st-shadow[data-shadow="turnBack"],
+.st-shadow[data-shadow="enter"] {
+  left: 24%;
+}
+.st-paper {
+  top: 10%;
+  height: min(36%, 51vw);
+  box-shadow: 0 6px 20px #17133370;
+  rotate: -2deg;
+}
+.st-board,
+.st-badge {
+  top: 18%;
+  padding: 0.55em 1.1em;
+  background: #233956;
+  border: 0.16em solid #e3bc83;
+  box-shadow: 0 4px 12px #17133370;
+  font-size: clamp(1.2rem, 3.4vw, 3rem);
+  text-align: center;
+}
+.st-board strong {
+  display: block;
+  color: #ffe5a3;
+}
+.st-badge {
+  background: #ffedbe;
+  color: #46558c;
+  rotate: 5deg;
+  text-shadow: 0 5px 6px #46558c88;
+}
+.st button,
+.st .pg-hud a {
+  min-height: 44px;
+  min-width: 44px;
+}
+.st .pg-choices,
+.st .pg-decide,
+.st .pg-clue {
+  max-height: calc(100% - 86px);
+  overflow: auto;
+}
+.st .st-place {
+  color: var(--ink);
+}
+.st[data-scene="1-2"][data-phase="end"] .st-fig {
+  bottom: 17%;
+}
+.st[data-scene="1-2"][data-phase="end"] .st-fig.full {
+  bottom: 22%;
+}
+
+/* ---------- 인물 ---------- */
+.st-fig {
+  position: absolute;
+  z-index: 2;
+  left: var(--x);
+  bottom: 11%;
+  height: var(--h);
+  width: auto;
+  max-width: none;
+  translate: -50% 0;
+  filter: drop-shadow(0 6px 10px #0006);
+  transition:
+    height 0.9s,
+    bottom 0.9s,
+    left 0.9s,
+    opacity 0.4s,
+    filter 0.4s,
+    transform 1.6s ease-in;
+  pointer-events: none;
+}
+.st-fig.half {
+  bottom: 0;
+}
+.st.talking .st-fig.half {
+  height: calc(var(--h) * 1.45);
+}
+.st.talking .st-fig.full {
+  height: calc(var(--h) * 1.6);
+  bottom: 0;
+}
+.st-fig.hidden {
+  opacity: 0;
+}
+.st-fig.dim {
+  filter: brightness(0.7) drop-shadow(0 6px 10px #0006);
+}
+.st-fig.speaking {
+  z-index: 3;
+}
+.st-fig[data-fig="sol"]:not(.go-in):not(.go-left):not(.go-right) {
+  animation: pg-shiver 0.12s linear infinite alternate;
+}
+.st[data-scene="1-1"] .st-fig[data-fig="sol"] {
+  animation-duration: calc(0.12s - var(--rain, 0) * 0.02s);
+}
+.st-fig.go-left {
+  transition-delay: 0s, 0s, 0s, 2.6s, 0s, 2.2s;
+  transform: translateX(-70vw);
+  opacity: 0;
+}
+.st-fig.go-right {
+  transition-delay: 0s, 0s, 0s, 2.4s, 0s, 2s;
+  transform: translateX(70vw);
+  opacity: 0;
+}
+.st-fig.go-in {
+  transition-delay: 0s, 0s, 0s, 2.8s, 0s, 2.4s;
+  transform: scale(0.5) translateY(-30%);
+  opacity: 0;
+}
+.st-fig.go-fade {
+  transition-delay: 0s, 0s, 0s, 2.4s;
+  opacity: 0;
+}
+
+/* 서준은 발을 바닥에 붙이고 선택지가 많을 때는 얼굴이 위에 오도록 당겨 본다. */
+.st[data-scene="1-3"] .st-fig[data-fig="seojun"] {
+  left: 29%;
+  bottom: 2%;
+  height: 55%;
+}
+.st[data-phase="clue"] .st-fig[data-fig="seojun"] {
+  left: 10%;
+  bottom: 4%;
+  height: min(42%, 34vw);
+}
+.st:is([data-phase="pick"], [data-phase="decide"]) .st-fig[data-fig="seojun"] {
+  bottom: 0;
+  height: 78%;
+}
+
+@media (min-width: 800px) {
+  .st .pg-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st .st-place,
+  .st[data-phase="pick"] .pg-choices > :last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .st:is([data-phase="pick"], [data-phase="decide"]) .st-fig:not([data-fig="seojun"]) {
+    bottom: 32%;
+    height: min(53%, calc(var(--h) * 1.5));
+  }
+  .st[data-phase="stopPick"] .st-fig {
+    bottom: 29%;
+  }
+  .st[data-phase="stopPick"] .st-shadow {
+    bottom: 31%;
+  }
+  .st:is(
+      [data-phase="intro"],
+      [data-phase="reply"],
+      [data-phase="ask"],
+      [data-phase="stop"],
+      [data-phase="end"]
+    )
+    .st-fig:not([data-fig="seojun"]) {
+    bottom: 20%;
+  }
+  .st[data-scene="1-1"][data-phase="look"] .st-fig {
+    bottom: 16%;
+  }
+}
+.st .pg-opt.locked {
+  opacity: 1;
+  color: #c8ced9;
+  background: #192133e8;
+}
+.st .pg-hud a {
+  display: flex;
+  align-items: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st .st-fig,
+  .st .pg-bg,
+  .st .pg-choices,
+  .st .pg-cap,
+  .st .pg-card,
+  .st .pg-clue,
+  .st .pg-decide,
+  .st .st-map {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- 약도 ---------- */
+.st-map {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  margin: auto;
+  width: min(820px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100% - 70px);
+  overflow: auto;
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff8e6 repeating-linear-gradient(0deg, transparent 0 27px, #1f2a4a12 27px 28px);
+  color: var(--ink);
+  box-shadow: 0 16px 50px #000a;
+  animation: pg-in 0.4s ease-out both;
+}
+.st-map small {
+  opacity: 0.6;
+}
+.st-map h2 {
+  margin: 2px 0 6px;
+  font-size: 1.35rem;
+}
+.st-map > p {
+  margin: 0 0 14px;
+  line-height: 1.55;
+}
+.st-routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.st-route {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #fffdf6;
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+.st-route:hover:not(:disabled) {
+  background: #fff1c4;
+}
+.st-route svg {
+  width: 100%;
+  height: 46px;
+}
+.st-route svg path {
+  fill: none;
+  stroke: #1f2a4a;
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+}
+.st-route svg circle {
+  fill: #1f2a4a;
+}
+.st-route svg .goal {
+  fill: #f2c14e;
+  stroke: #1f2a4a;
+  stroke-width: 2;
+}
+.st-route b {
+  font-size: 1.2rem;
+}
+.st-route .good,
+.st-route .bad {
+  color: inherit;
+}
+.st-route .steps {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+.st-route.locked {
+  opacity: 0.5;
+  box-shadow: none;
+  border-style: dashed;
+}
+.st-place {
+  margin: 0;
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--pencil);
+  color: var(--ink);
+  font-weight: bold;
+}
+
+/* ---------- 결과 카드와 흐름도 ---------- */
+.st-q {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--pencil);
+  background: #f2c14e22;
+  line-height: 1.55;
+}
+.st-chart {
+  width: min(900px, calc(100% - 24px));
+}
+.st-chart h3 {
+  margin: 16px 0 8px;
+  font-size: 1.05rem;
+}
+.st-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.st-col {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 10px;
+  border: 1.5px solid #1f2a4a33;
+  border-radius: 12px;
+}
+.st-col .st-who {
+  justify-self: start;
+}
+.st-col ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-col li {
+  padding: 5px 8px;
+  border: 1.5px dashed #1f2a4a44;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  opacity: 0.55;
+}
+.st-col li.known {
+  opacity: 0.85;
+  border-style: solid;
+}
+.st-col li.mine {
+  opacity: 1;
+  border: 2px solid var(--ink);
+  background: var(--pencil);
+}
+.st-replay {
+  justify-self: start;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  font-size: 0.88rem;
+  padding: 2px 0;
+}
+.st-mem {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.st-mem div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1f2a4a0d;
+}
+.st-mem dt {
+  opacity: 0.7;
+}
+.st-mem dd {
+  margin: 0;
+  font-weight: bold;
+}
+.st-qs {
+  margin: 0;
+  padding-left: 1.2em;
+  line-height: 1.7;
+}
+.st-soon {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.6;
+}
+
+@media (max-width: 560px) {
+  .st-fig.half {
+    height: calc(var(--h) * 0.8);
+  }
+  .st.talking .st-fig.half,
+  .st.talking .st-fig.full {
+    height: calc(var(--h) * 1.3);
+    bottom: 24%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-fig {
+    animation: none !important;
+  }
+}

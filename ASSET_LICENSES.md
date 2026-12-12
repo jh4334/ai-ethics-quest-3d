@@ -4,19 +4,25 @@
 
 ## 그림: 모두 생성형 AI로 만들었다
 
-`public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
+1-2 결말 c의 미술 준비실(`bg_artroom.jpg`)과 f의 하루네 집(`bg_home.jpg`)은 Codex의 이미지 생성 기능으로 만들었다. 이 게임의 2D판과 그림책 무대에서 쓰며 OpenAI 이용약관의 생성 결과물 조건을 따른다.
+
+두 배경을 제외한 `public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
 
 | 파일 | 쓰는 곳 | 생성 뒤 손본 것 |
 |---|---|---|
-| `bg_*.jpg` | 장소 배경(교실, 도트의 방, 축제, 복도, 방송실, 하얀 방) | 크기 줄이기 |
+| `bg_*.jpg` (미술 준비실과 하루네 집 제외) | 장소 배경(교실, 도트의 방, 축제, 복도, 방송실, 하얀 방) | 크기 줄이기 |
 | `ev1.jpg`~`ev6.jpg` | 주차별 사건 그림 | 크기 줄이기 |
 | `end_*.jpg` | 도트의 결말 6가지 | 크기 줄이기 |
 | `dot_*.jpg`, `haru_{neutral,sad,smile}.jpg`, `teacher.jpg` | 대화 초상화 | 표정 모음에서 잘라 내기 |
 | `body_dot_*.webp`, `minseo_*.webp`, `haru_{hurt,relieved,wary}.webp` | 전신 인물 | 자르기, 배경 투명 처리, 일부 좌우 뒤집기 |
 | `poster_firefly.jpg` | 3주차 축제 포스터 | 크기 줄이기 |
 | `poster_pencil.jpg` | 3주차 포스터 아래의 연필 밑그림 | `poster_firefly.jpg`를 코드로 연필선처럼 바꿈 |
+| `bg_gate_depth.png` | 1-1 그림책 무대와 3D 시안의 교문 원근 | `bg_gate.jpg`를 기준으로 직접 만든 깊이 지도. 원본과 같은 이용 조건 |
+| `pano_gate_tmp.jpg` | 3D 시안의 360° 방 | `bg_gate.jpg`를 가공한 임시 합성. 원본과 같은 이용 조건 |
 
 `bg_gate.jpg`와 `sol_{cold,smile}.webp`는 새 이야기 시안(1-1 교문)의 배경과 솔이다. 같은 방법으로 만들었고 크기 줄이기, 자르기, 배경 투명 처리를 했다.
+
+1장(2D와 그림책 무대)의 `bg_hall_rain.jpg`, `bg_cafeteria_back.jpg`, `bg_backstairs.jpg`, `bg_nurse.jpg`, `bg_class_rain.jpg`, `ch1_end.jpg`와 지우 그림 `jiwoo_{listen,smile}.webp`, 서준 그림 `seojun_shrug.webp`, `seojun_wow.webp`도 같은 방법으로 만들었다. 실존 인물·학교·상표를 그리지 않았고, 크기 줄이기와 배경 투명 처리만 했다.
 
 `public/icon.svg`와 분실물 퍼즐의 그림은 코드로 직접 그린 벡터다.
 

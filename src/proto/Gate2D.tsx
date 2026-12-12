@@ -4,7 +4,7 @@ import { img } from "@/haru/img";
 import { CLUES, looksLeft, tier, type ClueId } from "./gate";
 import { GateUI } from "./GateUI";
 import { useGate } from "./useGate";
-import "./proto.css";
+import "@/story/stage.css";
 
 /** 그림 위에서 살펴볼 곳의 자리(%) */
 const SPOT: Record<ClueId, { x: number; y: number }> = {
