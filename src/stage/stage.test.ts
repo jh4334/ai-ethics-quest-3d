@@ -84,6 +84,33 @@ describe("1장 그림책 무대", () => {
     }
   });
 
+  it("사라진 대화 차례와 선택지를 무시하고 두 판에서 이전 장면의 결과를 이어 받는다", () => {
+    const m = { ...newMem(), ends: { "1-1": "e" } };
+    const saved = {
+      si: 1,
+      snaps: [newMem(), m],
+      round: 3,
+      picks: ["wish", "push"],
+      seen: { "1-1": ["wish", "e"] },
+    };
+    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(saved) });
+    function Resume() {
+      for (const g of [useStory(), useStory(STAGE_KEY)]) {
+        expect(g.st.phase).toBe("intro");
+        expect(g.st.round).toBe(0);
+        expect(g.st.l.picks).toEqual([]);
+        expect(g.st.m.flags).toContain("strangerIn");
+        expect(g.save.seen["1-1"]).toEqual(["e"]);
+      }
+      return null;
+    }
+    try {
+      renderToStaticMarkup(createElement(Resume));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("2D의 기존 저장 키를 유지하고 3D 기록을 분리한다", () => {
     expect(CH1_KEY).toBe("haru-ch1-v1");
     expect(STAGE_KEY).toBe("haru-stage1-v1");

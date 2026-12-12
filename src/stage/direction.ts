@@ -1,3 +1,4 @@
+import { shadowAt, boardAt, dotArrived } from "@/story/paper";
 import type { Fig, Line } from "@/story/types";
 import type { Story } from "@/story/useStory";
 
@@ -129,13 +130,28 @@ export function direct(
     ending && (finishing || phase === "card" || idx >= exitAt(ending, cast, st.lines))
       ? ending
       : undefined;
+  const firstReply = l.picks.at(-2);
+  const action = l.picks.at(-1);
+  const hasBridge = action === "leave" ? firstReply !== "hide" : firstReply === "hide";
   const cane =
-    hall && atDoor && round === 1 ? (phase === "reply" ? l.picks.at(-1) : "drop") : undefined;
-  const carry = hall && ((!atDoor && l.picks.includes("carry")) || ending?.action === "home");
+    hall && atDoor && round === 1
+      ? phase === "reply" && idx >= Number(hasBridge)
+        ? action
+        : "drop"
+      : undefined;
+  const carry =
+    hall && !ending && !atDoor && l.picks.includes("carry") && bg === "bg_backstairs.jpg";
+  const shadow = shadowAt(sc, c, phase, idx, round);
+  const board = boardAt(c, phase, idx, line);
+  const chairOut = phase === "finale" && idx === 2;
+  const clueArt = room && clue && clue !== "seojun" ? clue : null;
   let shot: Shot = stage;
-  if (!sc) shot = [0, 2.18, 4.95, 8.36];
+  if (board) shot = [0, 2.38, 3.78, 6.65];
+  else if (shadow === "turnBack" || shadow === "enter") shot = [0, 2.08, 4.38, 7.4];
+  else if (!sc) shot = [0, 2.18, 4.95, 8.36];
   else if (opening || phase === "card") shot = wide;
   else if (exit) shot = exit.shot;
+  else if (clueArt) shot = [0, 2.2, 3.36, 5.8];
   else if (clue) shot = close[clue]!;
   else if (gate) {
     if (phase === "intro") {
@@ -153,6 +169,12 @@ export function direct(
   }
   return {
     id,
+    idx,
+    shadow,
+    board,
+    chairOut,
+    clueArt,
+    ghostSeat: c.m.flags.includes("ghostSeat"),
     bg,
     shot,
     cast,
@@ -170,7 +192,10 @@ export function direct(
     closing: phase === "chart" || (phase === "finale" && finishing),
     dot: gate
       ? !looking && (phase !== "intro" || idx === 1 || idx === 2)
-      : patrol || speaker === "도트" || ending?.action === "open",
+      : patrol ||
+        speaker === "도트" ||
+        ending?.action === "open" ||
+        dotArrived(c, phase, st.lines, idx),
     showJiwoo: atDoor && (!ending || ending.action === "escort"),
     patrol,
     seen: l.flags.includes("seenByDot"),
@@ -187,7 +212,7 @@ export function direct(
     eyes: room ? l.looked.length : 0,
     rain: gate ? l.looked.length : 0,
     turn: exit?.action === "turn",
-    light: clue ? spots[clue]![0] : shot[0],
+    light: clue && !clueArt ? spots[clue]![0] : shot[0],
   };
 }
 

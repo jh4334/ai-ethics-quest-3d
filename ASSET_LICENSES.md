@@ -4,11 +4,13 @@
 
 ## 그림: 모두 생성형 AI로 만들었다
 
-`public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
+1-2 결말 c의 미술 준비실(`bg_artroom.jpg`)과 f의 하루네 집(`bg_home.jpg`)은 Codex의 이미지 생성 기능으로 만들었다. 이 게임의 2D판과 그림책 무대에서 쓰며 OpenAI 이용약관의 생성 결과물 조건을 따른다.
+
+두 배경을 제외한 `public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
 
 | 파일 | 쓰는 곳 | 생성 뒤 손본 것 |
 |---|---|---|
-| `bg_*.jpg` | 장소 배경(교실, 도트의 방, 축제, 복도, 방송실, 하얀 방) | 크기 줄이기 |
+| `bg_*.jpg` (미술 준비실과 하루네 집 제외) | 장소 배경(교실, 도트의 방, 축제, 복도, 방송실, 하얀 방) | 크기 줄이기 |
 | `ev1.jpg`~`ev6.jpg` | 주차별 사건 그림 | 크기 줄이기 |
 | `end_*.jpg` | 도트의 결말 6가지 | 크기 줄이기 |
 | `dot_*.jpg`, `haru_{neutral,sad,smile}.jpg`, `teacher.jpg` | 대화 초상화 | 표정 모음에서 잘라 내기 |

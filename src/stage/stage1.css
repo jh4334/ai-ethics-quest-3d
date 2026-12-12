@@ -218,12 +218,6 @@
   background: #ffedbc;
   border-color: var(--pencil);
 }
-.s1 .pg-opt.from-clue {
-  border-left: 6px solid var(--pencil);
-}
-.s1 .pg-opt.from-clue small {
-  color: #774823;
-}
 .s1 .pg-opt small {
   font-size: 0.96rem;
 }
@@ -426,13 +420,8 @@
   opacity: 1;
   font-size: 0.95rem;
 }
-.s1 .st-route .good {
-  color: #255f43;
-}
-.s1 .st-route .bad {
-  color: #973c2a;
-}
 .s1 .st-place {
+  color: var(--ink);
   grid-column: 1/-1;
 }
 .s1[data-phase="stopPick"] .pg-choices > :last-child {

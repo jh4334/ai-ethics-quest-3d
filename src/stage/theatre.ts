@@ -4,7 +4,8 @@ import { spots, type Direction } from "./direction";
 import { scenery, gateSet, sheetSet, release } from "./scenery";
 import { players } from "./puppets";
 import { hallSet } from "./hall";
-import { classroom } from "./classroom";
+import { paperSet } from "./paperSet";
+import { classroom, closingChair } from "./classroom";
 
 // 한 묶음의 삼각형으로 빗방울 수와 폭을 함께 바꾼다.
 function shower(scene: T.Group) {
@@ -62,6 +63,8 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
     const rain = entry ? shower(set) : null;
     const hall = cue.id === "1-2" ? hallSet(set) : null;
     const room = cue.id === "1-3" ? classroom(set) : null;
+    const closing = cue.id === "end" && cue.bg === "bg_classroom.jpg" ? closingChair(set) : null;
+    const props = paperSet(set, redraw);
     const back = entry?.gate ?? sheetSet(set, cue.bg, redraw);
     return {
       paper: back.paper,
@@ -84,6 +87,8 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
         }
         hall?.(cue, dt, still, p, ease.inOut(together));
         room?.(cue, p, blend);
+        closing?.(cue, dt, still);
+        props(cue, dt, still);
       },
       dispose() {
         back.dispose();

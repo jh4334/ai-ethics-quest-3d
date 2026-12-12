@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { sfx } from "@/haru/raise/sound";
-import { CH1, finale } from "./ch1";
+import { CH1, finale, finaleBg } from "./ch1";
 import {
   newLocal,
   newMem,
@@ -44,7 +44,7 @@ type St = {
   bg: string;
   clue: string | null;
 };
-type Save = { si: number; snaps: Mem[]; seen: Record<string, string[]> };
+type Save = { ending?: Ctx; si: number; snaps: Mem[]; seen: Record<string, string[]> };
 
 export const CH1_KEY = "haru-ch1-v1";
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
@@ -52,7 +52,39 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 function load(key: string): Save {
   try {
     const v = JSON.parse(localStorage.getItem(key) ?? "null") as Save | null;
-    if (v && typeof v.si === "number" && Array.isArray(v.snaps)) return v;
+    if (
+      v &&
+      Number.isInteger(v.si) &&
+      v.si >= 0 &&
+      v.si <= CH1.length &&
+      Array.isArray(v.snaps) &&
+      v.snaps[v.si]
+    ) {
+      // 옛 저장의 차례와 선택지는 읽지 않고 장면 시작 기억만 복구한다.
+      const snaps = v.snaps.map((old) => {
+        const m = {
+          ...newMem(),
+          ...old,
+          ends: { ...old?.ends },
+          flags: Array.isArray(old?.flags) ? [...old.flags] : [],
+        };
+        if (
+          m.ends["1-1"] === "e" &&
+          !m.flags.includes("strangerLeft") &&
+          !m.flags.includes("strangerIn")
+        )
+          m.flags.push("strangerIn");
+        if (m.flags.includes("warnedWall")) m.knee = "괜찮음";
+        return m;
+      });
+      const seen: Save["seen"] = {};
+      for (const sc of CH1) {
+        const ids = v.seen?.[sc.id];
+        if (Array.isArray(ids))
+          seen[sc.id] = ids.filter((id) => sc.endings.some((e) => e.id === id));
+      }
+      return { si: v.si, snaps, seen, ...(v.ending ? { ending: v.ending } : {}) };
+    }
   } catch {
     /* 저장 값이 깨졌으면 처음부터 */
   }
@@ -73,7 +105,51 @@ function merge(m: Mem, p: Partial<Mem>, more: string[] = []): Mem {
   return { ...out, trust: clamp(out.trust) };
 }
 
-function begin(si: number, m0: Mem): St {
+function withFlags(c: Ctx, o: Opt | StopOpt) {
+  const flag = typeof o.flag === "function" ? o.flag(c) : o.flag;
+  return [...new Set([...c.l.flags, ...(typeof flag === "string" ? [flag] : (flag ?? []))])];
+}
+
+export function answer(c: Ctx, o: Opt): Ctx {
+  return {
+    m: { ...c.m, trust: clamp(c.m.trust + (o.trust ?? 0)), sway: c.m.sway + (o.sway ?? 0) },
+    l: { ...c.l, pts: c.l.pts + (o.pts ?? 0), picks: [...c.l.picks, o.id], flags: withFlags(c, o) },
+  };
+}
+
+export function onRoad(c: Ctx, o: StopOpt): Ctx {
+  return {
+    m: o.sway ? { ...c.m, sway: c.m.sway + o.sway } : c.m,
+    l: {
+      ...c.l,
+      energy: Math.max(0, Math.min(3, c.l.energy + (o.energy ?? 0))),
+      flags: withFlags(c, o),
+      picks: [...c.l.picks, o.id],
+    },
+  };
+}
+
+export function nextStop(sc: Scene, c: Ctx) {
+  const path = sc.paths?.find((p) => p.id === c.l.path);
+  if (!path) return;
+  for (let i = c.l.stop; i < path.stops.length; i++) {
+    const stop = path.stops[i]!;
+    if (stop.when && !stop.when(c)) continue;
+    return { stop, l: { ...c.l, stop: i, energy: Math.max(0, c.l.energy - stop.cost) } };
+  }
+  return undefined;
+}
+
+export function resolveEnding(sc: Scene, e: Ending, c: Ctx) {
+  const l = { ...c.l, end: e.id };
+  const before = { m: c.m, l };
+  let m = merge(c.m, e.mem(before), l.flags);
+  m = merge(m, sc.finish?.(before) ?? {});
+  m.ends = { ...m.ends, [sc.id]: e.id };
+  return { l, m, lines: run(e.now, before), bg: e.bg ?? sc.talkBg ?? sc.bg };
+}
+
+export function begin(si: number, m0: Mem): St {
   const sc = CH1[si];
   if (!sc) {
     const f = finale(m0);
@@ -106,10 +182,29 @@ function begin(si: number, m0: Mem): St {
   };
 }
 
-/** 1장 진행. 장면이 바뀔 때마다 저장해서, 다시 열면 그 장면 처음부터 이어 한다. */
+function resume(save: Save): St {
+  const { si, ending } = save;
+  const start = begin(si, save.snaps[si] ?? newMem());
+  const sc = CH1[si];
+  const e = sc?.endings.find((e) => e.id === ending?.l?.end);
+  if (
+    sc &&
+    e &&
+    ending &&
+    Array.isArray(ending.m?.flags) &&
+    Array.isArray(ending.l?.flags) &&
+    Array.isArray(ending.l.looked) &&
+    Array.isArray(ending.l.picks)
+  ) {
+    return { ...start, phase: "end", round: sc.rounds.length, ...resolveEnding(sc, e, ending) };
+  }
+  return start;
+}
+
+/** 장면 시작과 결말 선택을 저장한다. 다시 하기는 그 장면의 첫 기억으로 돌아간다. */
 export function useStory(key = CH1_KEY) {
   const [save, setSave] = useState<Save>(() => load(key));
-  const [st, setSt] = useState<St>(() => begin(save.si, save.snaps[save.si] ?? newMem()));
+  const [st, setSt] = useState<St>(() => resume(save));
   const sc: Scene | undefined = CH1[st.si];
   const c: Ctx = { m: st.m, l: st.l };
 
@@ -120,7 +215,7 @@ export function useStory(key = CH1_KEY) {
   const goScene = (si: number, m: Mem) => {
     const snaps = [...save.snaps];
     snaps[si] = m;
-    const next = { ...save, si, snaps: snaps.slice(0, si + 1) };
+    const next = { seen: save.seen, si, snaps: snaps.slice(0, si + 1) };
     setSave(next);
     store(key, next);
     setSt(begin(si, m));
@@ -138,19 +233,18 @@ export function useStory(key = CH1_KEY) {
   };
 
   const enterStop = (l: Local) => {
-    const path = sc?.paths?.find((p) => p.id === l.path);
-    const stop = path?.stops[l.stop];
-    if (!path || !stop) {
-      // 길 끝: 만남이 벌어지는 곳으로
-      return askRound(0, { l, bg: sc?.talkBg ?? st.bg });
-    }
-    const l2 = { ...l, energy: Math.max(0, l.energy - stop.cost) };
+    const step = sc && nextStop(sc, { m: st.m, l });
+    if (!step) return askRound(0, { l, bg: sc?.talkBg ?? st.bg });
+    const { stop, l: l2 } = step;
     show("stop", run(stop.lines, { m: st.m, l: l2 }), { l: l2, bg: stop.bg, picked: false });
   };
 
   const next = () => {
     sfx("click");
-    if (st.idx < st.lines.length - 1) return put({ idx: st.idx + 1 });
+    if (st.idx < st.lines.length - 1) {
+      const idx = st.idx + 1;
+      return put({ idx, ...(st.phase === "finale" ? { bg: finaleBg(idx) } : {}) });
+    }
     switch (st.phase) {
       case "intro":
         if (sc?.spots) return put({ phase: "look" });
@@ -204,46 +298,28 @@ export function useStory(key = CH1_KEY) {
   };
   const pickStop = (o: StopOpt) => {
     sfx("choose");
-    const flag = typeof o.flag === "function" ? o.flag(c) : o.flag;
-    const l = {
-      ...st.l,
-      energy: Math.max(0, Math.min(3, st.l.energy + (o.energy ?? 0))),
-      flags: flag ? [...st.l.flags, flag] : st.l.flags,
-      picks: [...st.l.picks, o.id],
-    };
-    const m = o.sway ? { ...st.m, sway: st.m.sway + o.sway } : st.m;
+    if (o.when && !o.when(c)) return;
+    const { m, l } = onRoad(c, o);
     show("stop", run(o.lines, c), { l, m, picked: true });
   };
 
   const pick = (o: Opt) => {
     sfx("choose");
-    const m = {
-      ...st.m,
-      trust: clamp(st.m.trust + (o.trust ?? 0)),
-      sway: st.m.sway + (o.sway ?? 0),
-    };
-    const l = {
-      ...st.l,
-      pts: st.l.pts + (o.pts ?? 0),
-      picks: [...st.l.picks, o.id],
-      flags: o.flag ? [...st.l.flags, o.flag] : st.l.flags,
-    };
-    show("reply", [{ who: o.sayer ?? "도트", say: o.say }, ...run(o.reply, { m, l })], { m, l });
+    const { m, l } = answer(c, o);
+    // 행동을 고른 경우에는 버튼 문구를 대사처럼 읽지 않는다.
+    const spoken: Line[] = o.sayer === "" ? [] : [{ who: o.sayer ?? "도트", say: o.say }];
+    show("reply", [...spoken, ...run(o.reply, c)], { m, l });
   };
 
   const choose = (e: Ending) => {
     if (!sc || (e.when && !e.when(c))) return;
     sfx("stamp");
-    const l = { ...st.l, end: e.id };
-    const c2 = { m: st.m, l };
-    let m = merge(st.m, e.mem(c2), l.flags);
-    m = merge(m, sc.finish?.(c2) ?? {});
-    m = { ...m, ends: { ...m.ends, [sc.id]: e.id } };
+    const result = resolveEnding(sc, e, c);
     const seen = { ...save.seen, [sc.id]: [...new Set([...(save.seen[sc.id] ?? []), e.id])] };
-    const nextSave = { ...save, seen };
+    const nextSave = { ...save, seen, ending: { m: c.m, l: result.l } };
     setSave(nextSave);
     store(key, nextSave);
-    show("end", run(e.now, c2), { l, m });
+    show("end", result.lines, result);
   };
 
   const nextScene = () => goScene(st.si + 1, st.m);

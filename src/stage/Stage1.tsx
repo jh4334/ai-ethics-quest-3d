@@ -153,7 +153,10 @@ export default function Stage1() {
               disabled={finishing}
             >
               <b>{line.who || sc?.when || "1장의 끝"}</b>
-              <span>{line.say}</span>
+              <span>
+                {line.say}
+                {line.aside && <span className="st-aside">{line.aside}</span>}
+              </span>
               <em>눌러서 계속 ▸</em>
             </button>
           )}

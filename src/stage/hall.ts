@@ -63,12 +63,19 @@ export function hallSet(scene: T.Group) {
     const a = ease.inOut(age);
     const smile = cue.cast.some((f) => f.src === "jiwoo_smile.webp");
     const action = cue.exit?.action;
-    cane.visible = cue.showJiwoo;
-    const held = cue.cane === "drop" ? 1 - a : cue.cane === "give" ? a : cue.cane ? 0 : 1;
-    const x = smile ? 1.41 : 1.23;
+    cane.visible = cue.showJiwoo && (action !== "escort" || progress < 0.85);
+    const held =
+      cue.cane === "drop"
+        ? 1 - a
+        : cue.cane === "tell" || cue.cane === "leave"
+          ? ease.inOut(clamp01((age - 0.4) / 0.6))
+          : cue.cane === "give"
+            ? a
+            : 1;
+    const x = (smile ? 1.41 : 1.23) + (action === "escort" ? progress * 1.6 : 0);
     const y = smile ? 0.933 : 0.94;
     cane.position.set(
-      T.MathUtils.lerp(cue.cane === "push" ? -0.61 + 2.35 * a : -0.61, x, held),
+      T.MathUtils.lerp(0.43, x, held),
       T.MathUtils.lerp(0.54, y, held) + (cue.cane === "give" ? 0.42 * Math.sin(a * Math.PI) : 0),
       -0.32,
     );

@@ -116,6 +116,7 @@ function softShadow(source: HTMLCanvasElement) {
 export function players(scene: T.Scene, redraw: () => void) {
   const actors = new Map<string, ReturnType<typeof puppet>>();
   let walk = 1,
+    pickup = 1,
     patrol = 0,
     turning = 0,
     rise = 0,
@@ -132,6 +133,7 @@ export function players(scene: T.Scene, redraw: () => void) {
     }
     if (cue.walk !== prior.walk || cue.carry !== prior.carry) walk = cue.walk ? 0 : 1;
     if (!cue.patrol || cue.walk !== prior.walk) patrol = 0;
+    if (cue.cane !== prior.cane) pickup = 0;
     for (const [key, actor] of actors)
       actor.group.visible = cue.cast.some((f) => f.key === key) && !!actor.face.material.map;
     for (const fig of cue.cast) {
@@ -179,6 +181,7 @@ export function players(scene: T.Scene, redraw: () => void) {
     if (!cue.opening || cue.id !== "1-1") rise = still ? 1 : Math.min(1, rise + dt * 0.85);
     dot = T.MathUtils.lerp(dot, Number(cue.dot), blend);
     walk = still ? 1 : clamp01(walk + dt * 0.78);
+    pickup = still ? 1 : clamp01(pickup + dt * 1.4);
     patrol = still ? 0.27 : clamp01(patrol + dt * 0.24);
     for (const fig of cue.cast) {
       const { group, face, shadow } = actors.get(fig.key)!;
@@ -191,7 +194,8 @@ export function players(scene: T.Scene, redraw: () => void) {
         : cue.id === "1-1"
           ? ease.outBack(clamp01((rise - (sol ? 0.18 : 0)) / 0.82))
           : 1;
-      let opacity = isDot ? dot : 1,
+      let bend = 0,
+        opacity = isDot ? dot : 1,
         scale = 1,
         step = 0;
       if (cue.id === "1-1") {
@@ -205,7 +209,14 @@ export function players(scene: T.Scene, redraw: () => void) {
         scale -= inside * 0.52;
         opacity *= 1 - clamp01((move - 0.67) * 3.1);
       } else if (cue.id === "1-2") {
-        if (isDot && cue.patrol) {
+        if (isDot && cue.shadow === "umbrella") {
+          x = 1.23 + 1.65 * (1 - dot);
+          z = -0.76;
+          scale = 0.83;
+        } else if (isDot && cue.cane === "give") {
+          x = 3.06 + 1.15 * (1 - dot);
+          scale = 0.78;
+        } else if (isDot && cue.patrol) {
           // 이야기에서 받은 발각 결과와 도트의 대사에 맞춰 멈춘다.
           const stop = cue.seen || focus === "dot";
           x = stop ? 1.82 : 3.37 - patrol * 7.94;
@@ -217,7 +228,7 @@ export function players(scene: T.Scene, redraw: () => void) {
           const stride = action === "home" ? progress : walk;
           const frequency = sol && !cue.carry ? 8 + cue.energy * 3 : 17;
           step = still ? 0 : Math.sin(stride * frequency) * Math.sin(stride * Math.PI);
-          if (!cue.walk && !action) x += 0.67;
+          if (!cue.walk && !action && !cue.shadow) x += 0.67;
           if (cue.carry) {
             x = sol ? -0.4 : -0.95;
             if (sol) {
@@ -242,9 +253,22 @@ export function players(scene: T.Scene, redraw: () => void) {
               opacity *= 1 - clamp01((progress - 0.65) * 3);
             }
           }
-        } else if (fig.key === "jiwoo" && !cue.showJiwoo) opacity = 0;
+        } else if (fig.key === "jiwoo") {
+          if (!cue.showJiwoo) opacity = 0;
+          else if (action === "escort") {
+            x += progress * 1.6;
+            step = still ? 0 : Math.sin(progress * 13) * Math.sin(progress * Math.PI);
+            opacity *= 1 - clamp01((progress - 0.65) * 3);
+          } else if (cue.cane === "tell" || cue.cane === "leave") {
+            // 지우가 먼저 한 걸음 다가가 몸을 숙이고 지팡이를 들어 올린다.
+            const reach = Math.sin(pickup * Math.PI);
+            x -= 0.44 * reach;
+            bend = 0.19 * reach;
+            y -= 0.07 * reach;
+          }
+        }
       } else if (cue.id === "1-3") {
-        if (cue.clue && cue.clue !== fig.key) opacity = 0;
+        if (cue.board || (cue.clue && cue.clue !== fig.key)) opacity = 0;
         else if (fig.key === "minseo") {
           if (cue.looking) opacity = 0;
           if (action === "teacher") x = 0.94 + progress * 0.53;
@@ -257,7 +281,7 @@ export function players(scene: T.Scene, redraw: () => void) {
       group.position.set(x, y + Math.abs(step) * 0.12, z);
       group.scale.setScalar(scale);
       const speed = sol ? (cue.id === "1-1" ? 11 : 1.1 + cue.energy * 1.8) : 1.75;
-      group.rotation.z = step * 0.048 + (still ? 0 : Math.sin(t * speed) * 0.013);
+      group.rotation.z = bend + step * 0.048 + (still ? 0 : Math.sin(t * speed) * 0.013);
       if (isDot) {
         turning = cue.turn ? Math.min(1, turning + (still ? 1 : dt * 1.55)) : 0;
         group.rotation.y = Math.PI * ease.inOut(turning);

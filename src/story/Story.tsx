@@ -1,14 +1,14 @@
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { img } from "@/haru/img";
+import { boardAt, cluePaper, shadowAt, shadowPaper, dotArrived } from "./paper";
 import { CH1, memRows } from "./ch1";
-import type { Fig } from "./types";
+import { readText, type Fig } from "./types";
 import { useStory, type Story as S } from "./useStory";
 import "./stage.css";
 import "./story.css";
 
 const TALK = ["ask", "pick", "reply", "decide"];
-const OUT = ["end", "card"];
 
 /** 1장 「월요일: 교문」을 처음부터 끝까지 한다. */
 export function Story() {
@@ -18,6 +18,17 @@ export function Story() {
   const talking = TALK.includes(st.phase);
   const rain = sc?.id === "1-1" ? st.l.looked.length : 0;
   const figs = sc ? sc.cast(c, st.phase, st.bg) : [];
+  if (sc?.id === "1-2" && dotArrived(c, st.phase, st.lines, st.idx)) {
+    const dot = figs.find((f) => f.key === "dot");
+    if (dot) {
+      dot.only = false;
+      dot.x = st.phase === "stop" ? 59 : 88;
+    }
+  }
+  const out =
+    st.phase === "card" ||
+    (st.phase === "end" &&
+      !st.lines.slice(st.idx).some((d) => figs.some((f) => f.exit && f.who === d.who)));
   return (
     <div
       className={`pg pg-2d st ${talking ? "talking" : ""}`}
@@ -29,8 +40,9 @@ export function Story() {
       <div className="pg-bg" style={{ backgroundImage: `url(${img(st.bg)})` }} />
       {sc?.id === "1-1" && <div className="pg-rain" />}
       {figs.map((f) => (
-        <Figure key={f.key} f={f} who={who} out={OUT.includes(st.phase)} talking={talking} />
+        <Figure key={f.key} f={f} who={who} out={out} talking={talking} />
       ))}
+      <Paper g={g} />
       <Hud g={g} />
       {line && (
         <button
@@ -41,7 +53,10 @@ export function Story() {
           autoFocus
         >
           {line.who && <b>{line.who}</b>}
-          <span>{line.say}</span>
+          <span>
+            {line.say}
+            {line.aside && <span className="st-aside">{line.aside}</span>}
+          </span>
           <em>눌러서 계속 ▸</em>
         </button>
       )}
@@ -55,6 +70,50 @@ export function Story() {
       {st.phase === "chart" && <Chart g={g} />}
     </div>
   );
+}
+
+function Paper({ g }: { g: S }) {
+  const { st, c, sc, line } = g;
+  const ref = useRef<HTMLCanvasElement>(null);
+  const shadow = shadowAt(sc, c, st.phase, st.idx, st.round);
+  const board = boardAt(c, st.phase, st.idx, line);
+  const clue = sc?.id === "1-3" && st.clue !== "seojun" ? st.clue : null;
+  useLayoutEffect(() => {
+    const p = ref.current?.getContext("2d");
+    if (!p) return;
+    if (shadow) shadowPaper(p, shadow === "seated");
+    if (clue) cluePaper(p, clue, () => {});
+  }, [shadow, clue]);
+  if (shadow)
+    return (
+      <canvas
+        key={shadow}
+        className="st-shadow"
+        data-shadow={shadow}
+        ref={ref}
+        width={360}
+        height={600}
+        aria-hidden
+      />
+    );
+  if (clue)
+    return (
+      <canvas key={clue} className="st-paper" ref={ref} width={720} height={420} aria-hidden />
+    );
+  if (board)
+    return (
+      <div className="st-board" aria-hidden>
+        {board[0]}
+        <strong>{board[1]}</strong>
+      </div>
+    );
+  if (st.clue === "tag")
+    return (
+      <div className="st-badge" aria-hidden>
+        하루
+      </div>
+    );
+  return null;
 }
 
 function Figure({ f, who, out, talking }: { f: Fig; who: string; out: boolean; talking: boolean }) {
@@ -193,6 +252,7 @@ export function Map({ g }: { g: S }) {
       <div className="st-routes">
         {sc.paths.map((p, i) => {
           const open = !p.when || p.when(c);
+          const stops = p.stops.filter((s) => !s.when || s.when(c));
           return (
             <button
               key={p.id}
@@ -210,7 +270,7 @@ export function Map({ g }: { g: S }) {
               <span className="good">○ {p.good}</span>
               <span className="bad">{open ? `△ ${p.bad}` : `✕ ${p.lockText ?? ""}`}</span>
               <span className="steps">
-                지나는 곳 {p.stops.length} · 솔이 기운 −{p.stops.reduce((n, s) => n + s.cost, 0)}
+                지나는 곳 {stops.length} · 솔이 기운 −{stops.reduce((n, s) => n + s.cost, 0)}
               </span>
             </button>
           );
@@ -226,12 +286,17 @@ export function StopPick({ g }: { g: S }) {
   if (!stop?.opts) return null;
   return (
     <div className="pg-choices" data-testid="choices">
-      <p className="st-place">{stop.place}</p>
-      {stop.opts.map((o) => (
-        <button key={o.id} className="pg-opt" onClick={() => g.pickStop(o)} data-opt={o.id}>
-          {o.label}
-        </button>
-      ))}
+      <p className="st-place">
+        {stop.place}
+        {stop.opts.some((o) => o.id === "hide") && " · " + st.lines.at(-1)?.say}
+      </p>
+      {stop.opts
+        .filter((o) => !o.when || o.when(g.c))
+        .map((o) => (
+          <button key={o.id} className="pg-opt" onClick={() => g.pickStop(o)} data-opt={o.id}>
+            {o.label}
+          </button>
+        ))}
     </div>
   );
 }
@@ -246,12 +311,7 @@ export function Pick({ g }: { g: S }) {
         const open = (!o.need || st.l.looked.includes(o.need)) && (!o.when || o.when(g.c));
         const from = o.need ? sc.spots?.find((s) => s.id === o.need)?.label : undefined;
         return open ? (
-          <button
-            key={o.id}
-            className={`pg-opt ${o.need ? "from-clue" : ""}`}
-            onClick={() => g.pick(o)}
-            data-opt={o.id}
-          >
+          <button key={o.id} className="pg-opt" onClick={() => g.pick(o)} data-opt={o.id}>
             {from && <small>{from}에서</small>}
             {o.say}
           </button>
@@ -282,8 +342,8 @@ export function Decide({ g }: { g: S }) {
               onClick={() => g.choose(e)}
               data-end={e.id}
             >
-              {e.label}
-              <small>{open ? e.sub : e.lockText}</small>
+              {readText(e.label, c)}
+              <small>{readText(open ? e.sub : (e.lockText ?? ""), c)}</small>
             </button>
           );
         })}
@@ -305,14 +365,14 @@ export function Card({ g }: { g: S }) {
       <ol>
         {sc.endings.map((x) => (
           <li key={x.id} className={x.id === e.id ? "mine" : seen.includes(x.id) ? "known" : ""}>
-            {x.id === e.id || seen.includes(x.id) ? x.label : "?"}
+            {x.id === e.id || seen.includes(x.id) ? readText(x.label, c) : "?"}
           </li>
         ))}
       </ol>
       <p className="st-q">생각해 볼 것: {sc.question}</p>
       <div className="pg-flip">
         <small>{nxt ? `다음 장면 · 이제 너는 ${nxt.play}` : "1장의 끝"}</small>
-        <p>{nxt ? e.next : "하교 종이 울린다. 오늘 하루가 어떻게 남았는지 보자."}</p>
+        <p>{nxt ? readText(e.next, c) : "하교 종이 울린다. 오늘 하루가 어떻게 남았는지 보자."}</p>
       </div>
       <div className="pg-row">
         <button className="pg-btn" onClick={g.nextScene} data-testid="next-scene">
@@ -349,7 +409,7 @@ export function Chart({ g }: { g: S }) {
                     key={e.id}
                     className={e.id === mine ? "mine" : seen.includes(e.id) ? "known" : ""}
                   >
-                    {e.id === mine || seen.includes(e.id) ? e.label : "?"}
+                    {e.id === mine || seen.includes(e.id) ? readText(e.label, g.c) : "?"}
                   </li>
                 ))}
               </ul>

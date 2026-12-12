@@ -56,33 +56,27 @@ function audience(scene: T.Group) {
   };
 }
 
-export function classroom(scene: T.Group) {
+const label = (text: string, size = 54) =>
+  new T.MeshBasicMaterial({
+    map: paint(420, 200, (p) => {
+      p.fillStyle = "#fff5d9";
+      p.fillRect(0, 0, 420, 200);
+      p.fillStyle = "#303752";
+      p.textAlign = "center";
+      p.font = "bold " + size + "px sans-serif";
+      p.fillText(text, 210, 122);
+    }),
+  });
+function makeChair(scene: T.Group) {
   const block = blocks();
   const matte = (color: number) => new T.MeshLambertMaterial({ color });
   const wood = matte(0xba703d),
     honey = matte(0xf0b365),
-    edge = matte(0x694332),
-    ink = matte(0x303752),
-    cream = matte(0xfff0c9);
-  const group = (x: number, y: number, z: number) => {
-    const g = new T.Group();
-    g.position.set(x, y, z);
-    scene.add(g);
-    return g;
-  };
-  const label = (text: string, size = 54) =>
-    new T.MeshBasicMaterial({
-      map: paint(420, 200, (p) => {
-        p.fillStyle = "#fff5d9";
-        p.fillRect(0, 0, 420, 200);
-        p.fillStyle = "#303752";
-        p.textAlign = "center";
-        p.font = "bold " + size + "px sans-serif";
-        p.fillText(text, 210, 122);
-      }),
-    });
+    edge = matte(0x694332);
   // 의자는 교실 그림 속 빈 책상 앞에 세우고, 시선이 몰려도 가운데를 비워 둔다.
-  const chair = group(0, 0.34, -0.95);
+  const chair = new T.Group();
+  chair.position.set(0, 0.34, -0.95);
+  scene.add(chair);
   chair.rotation.y = -0.28;
   for (const side of [-1, 1]) {
     for (const z of [-0.33, 0.33]) {
@@ -105,6 +99,43 @@ export function classroom(scene: T.Group) {
   block(chair, wood, 1.32, 0.53, 0.1, 0, 1.61, -0.32);
   block(chair, honey, 1.25, 0.45, 0.055, 0, 1.62, -0.25);
   block(chair, label("17", 127), 0.43, 0.26, 0.02, 0, 1.63, -0.21);
+  const slip = block(chair, label("유령 자리", 74), 1.05, 0.46, 0.02, 0, 1.28, -0.12);
+  slip.rotation.z = -0.1;
+  slip.visible = false;
+  return { chair, slip };
+}
+
+export function closingChair(scene: T.Group) {
+  const { chair, slip } = makeChair(scene);
+  let travel = 0;
+  return (cue: Direction, dt: number, still: boolean) => {
+    chair.visible = cue.chairOut;
+    slip.visible = cue.ghostSeat;
+    if (!cue.chairOut) return;
+    travel = still ? 1 : Math.min(1, travel + dt * 0.54);
+    const t = travel * travel * (3 - 2 * travel);
+    chair.position.set(-0.45 + 3.15 * t, 0.42 + Math.sin(t * Math.PI) * 0.38, -0.4);
+    chair.rotation.y = -0.28 + 0.89 * t;
+    chair.rotation.z = 0.11 * Math.sin(t * Math.PI);
+    chair.scale.setScalar(1.4);
+  };
+}
+
+export function classroom(scene: T.Group) {
+  const { chair } = makeChair(scene);
+  const block = blocks();
+  const matte = (color: number) => new T.MeshLambertMaterial({ color });
+  const wood = matte(0xba703d),
+    honey = matte(0xf0b365),
+    edge = matte(0x694332),
+    ink = matte(0x303752),
+    cream = matte(0xfff0c9);
+  const group = (x: number, y: number, z: number) => {
+    const g = new T.Group();
+    g.position.set(x, y, z);
+    scene.add(g);
+    return g;
+  };
   const light = new T.PointLight(0xffdc8e, 0, 3, 1.6);
   light.position.set(0, 2.25, 0.39);
   scene.add(light);
@@ -127,7 +158,7 @@ export function classroom(scene: T.Group) {
   const tablet = group(...spots.tablet!);
   tablet.rotation.z = 0.12;
   block(tablet, ink, 1.11, 0.79, 0.065, 0, 0, 0);
-  block(tablet, label("알림  13", 66), 0.94, 0.62, 0.02, 0, 0, 0.042);
+  block(tablet, label("알림 47", 66), 0.94, 0.62, 0.02, 0, 0, 0.042);
   block(tablet, matte(0xdc6859), 0.2, 0.19, 0.03, 0.45, 0.32, 0.07);
   const desk = group(...spots.desk!);
   block(desk, wood, 1.95, 0.9, 0.3, 0, -0.87, 0);
@@ -194,10 +225,10 @@ export function classroom(scene: T.Group) {
   return (cue: Direction, p: number, blend: number) => {
     const action = cue.exit?.action;
     // 단서를 볼 때는 그 물건만 남긴다.
-    const seen = (key: string) => cue.looking && (!cue.clue || cue.clue === key);
-    chair.visible = !cue.clue;
-    tablet.visible = seen("tablet");
-    desk.visible = seen("desk") || action === "teacher" || action === "snap";
+    const seen = () => cue.looking && !cue.clue;
+    chair.visible = !cue.clue && !cue.board;
+    tablet.visible = seen();
+    desk.visible = seen() || action === "teacher" || action === "snap";
     phone.visible = action === "snap";
     phone.position.y = 1.21 + 0.51 * p;
     phone.rotation.z = -0.18 + 0.11 * p;

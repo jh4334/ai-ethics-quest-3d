@@ -6,6 +6,13 @@
     filter 1s,
     background-image 0.6s;
 }
+/* 화면 밖으로 나간 그림 때문에 무대가 밀리지 않게 한다 */
+.pg.st {
+  overflow: clip;
+}
+.st-aside {
+  display: block;
+}
 .st-who {
   padding: 1px 8px;
   border-radius: 8px;
@@ -16,6 +23,74 @@
 .st-energy {
   color: #ffb3a0;
   letter-spacing: 0.05em;
+}
+
+.st-shadow,
+.st-paper,
+.st-board,
+.st-badge {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.st-shadow {
+  height: 48%;
+  bottom: 22%;
+  left: 74%;
+  z-index: 1;
+  filter: drop-shadow(3px 4px 3px #261b2930);
+}
+.st-shadow[data-shadow="turnBack"],
+.st-shadow[data-shadow="enter"] {
+  left: 24%;
+}
+.st-paper {
+  top: 10%;
+  height: min(36%, 51vw);
+  box-shadow: 0 6px 20px #17133370;
+  rotate: -2deg;
+}
+.st-board,
+.st-badge {
+  top: 18%;
+  padding: 0.55em 1.1em;
+  background: #233956;
+  border: 0.16em solid #e3bc83;
+  box-shadow: 0 4px 12px #17133370;
+  font-size: clamp(1.2rem, 3.4vw, 3rem);
+  text-align: center;
+}
+.st-board strong {
+  display: block;
+  color: #ffe5a3;
+}
+.st-badge {
+  background: #ffedbe;
+  color: #46558c;
+  rotate: 5deg;
+  text-shadow: 0 5px 6px #46558c88;
+}
+.st button,
+.st .pg-hud a {
+  min-height: 44px;
+  min-width: 44px;
+}
+.st .pg-choices,
+.st .pg-decide,
+.st .pg-clue {
+  max-height: calc(100% - 86px);
+  overflow: auto;
+}
+.st .st-place {
+  color: var(--ink);
+}
+.st[data-scene="1-2"][data-phase="end"] .st-fig {
+  bottom: 17%;
+}
+.st[data-scene="1-2"][data-phase="end"] .st-fig.full {
+  bottom: 22%;
 }
 
 /* ---------- 인물 ---------- */
@@ -99,6 +174,61 @@
   height: 78%;
 }
 
+@media (min-width: 800px) {
+  .st .pg-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st .st-place,
+  .st[data-phase="pick"] .pg-choices > :last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .st:is([data-phase="pick"], [data-phase="decide"]) .st-fig:not([data-fig="seojun"]) {
+    bottom: 32%;
+    height: min(53%, calc(var(--h) * 1.5));
+  }
+  .st[data-phase="stopPick"] .st-fig {
+    bottom: 29%;
+  }
+  .st[data-phase="stopPick"] .st-shadow {
+    bottom: 31%;
+  }
+  .st:is(
+      [data-phase="intro"],
+      [data-phase="reply"],
+      [data-phase="ask"],
+      [data-phase="stop"],
+      [data-phase="end"]
+    )
+    .st-fig:not([data-fig="seojun"]) {
+    bottom: 20%;
+  }
+  .st[data-scene="1-1"][data-phase="look"] .st-fig {
+    bottom: 16%;
+  }
+}
+.st .pg-opt.locked {
+  opacity: 1;
+  color: #c8ced9;
+  background: #192133e8;
+}
+.st .pg-hud a {
+  display: flex;
+  align-items: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st .st-fig,
+  .st .pg-bg,
+  .st .pg-choices,
+  .st .pg-cap,
+  .st .pg-card,
+  .st .pg-clue,
+  .st .pg-decide,
+  .st .st-map {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* ---------- 약도 ---------- */
 .st-map {
   position: absolute;
@@ -167,11 +297,9 @@
 .st-route b {
   font-size: 1.2rem;
 }
-.st-route .good {
-  color: #2f7d5b;
-}
+.st-route .good,
 .st-route .bad {
-  color: #b4472f;
+  color: inherit;
 }
 .st-route .steps {
   font-size: 0.85rem;

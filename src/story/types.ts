@@ -16,7 +16,7 @@ export type Who =
   | "보건 선생님"
   | "조리사"
   | "할머니";
-export type Line = { who: Who; say: string };
+export type Line = { who: Who; say: string; aside?: string };
 export const l = (who: Who, say: string): Line => ({ who, say });
 
 /** 게임이 장면을 넘어 끝까지 기억하는 것 */
@@ -94,6 +94,12 @@ export type Spot = {
   mem?: (c: Ctx) => Partial<Mem>;
 };
 
+export type StoryText = string | ((c: Ctx) => string);
+export const readText = (value: StoryText, c: Ctx) =>
+  typeof value === "function" ? value(c) : value;
+type Flags = string | string[] | undefined;
+type Effect = Flags | ((c: Ctx) => Flags);
+
 /** 말 하나 */
 export type Opt = {
   id: string;
@@ -104,7 +110,7 @@ export type Opt = {
   trust?: number;
   sway?: number;
   pts?: number;
-  flag?: string;
+  flag?: Effect;
   /** 도트가 아니라 다른 사람이 말할 때 */
   sayer?: Who;
   reply: Lines;
@@ -117,10 +123,19 @@ export type StopOpt = {
   label: string;
   lines: Lines;
   energy?: number;
-  flag?: string | ((c: Ctx) => string | undefined);
+  flag?: Effect;
+  when?: (c: Ctx) => boolean;
   sway?: number;
 };
-export type Stop = { bg: string; place: string; cost: number; lines: Lines; opts?: StopOpt[] };
+export type Stop = {
+  umbrella?: boolean;
+  when?: (c: Ctx) => boolean;
+  bg: string;
+  place: string;
+  cost: number;
+  lines: Lines;
+  opts?: StopOpt[];
+};
 export type Path = {
   id: string;
   label: string;
@@ -133,15 +148,16 @@ export type Path = {
 
 export type Ending = {
   id: string;
-  label: string;
-  sub: string;
+  bg?: string;
+  label: StoryText;
+  sub: StoryText;
   when?: (c: Ctx) => boolean;
-  lockText?: string;
+  lockText?: StoryText;
   now: Lines;
   record: string | ((c: Ctx) => string);
   mem: (c: Ctx) => Partial<Mem>;
   /** 다음 장면이 어떻게 시작하는지 미리 보여 준다 */
-  next: string;
+  next: StoryText;
 };
 
 /** 무대에 서는 인물 */
