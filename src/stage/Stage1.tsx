@@ -1,6 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { isMuted, setMuted, unlock } from "@/haru/raise/sound";
-import { Card, Clue, Decide, LookAction, LookSpots, Pick } from "@/story/Story";
+import {
+  Card,
+  Chart,
+  Clue,
+  Decide,
+  LookAction,
+  LookSpots,
+  Map,
+  Pick,
+  StopPick,
+} from "@/story/Story";
 import { useStory } from "@/story/useStory";
 import { direct, STAGE_KEY } from "./direction";
 import { buildStage } from "./theatre";
@@ -14,11 +24,19 @@ export default function Stage1() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const theatre = useRef<ReturnType<typeof buildStage>>(null);
   const [failed, setFailed] = useState(false);
-  const [soon, setSoon] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const busy = useRef(false);
+  const advance = () => {
+    if (busy.current) return;
+    if ((st.phase === "end" || st.phase === "finale") && st.idx === st.lines.length - 1) {
+      busy.current = true;
+      setFinishing(true);
+    } else g.next();
+  };
   const [quiet, setQuiet] = useState(isMuted);
 
   useLayoutEffect(() => {
-    if (failed || !sc) return;
+    if (failed) return;
     const surface = canvas.current!;
     const lost = () => setFailed(true);
     surface.addEventListener("webglcontextlost", lost);
@@ -36,27 +54,31 @@ export default function Stage1() {
   }, [failed]);
 
   useLayoutEffect(() => {
-    theatre.current?.update(direct(g));
-  }, [st]);
+    theatre.current?.update(
+      direct(g, finishing),
+      finishing
+        ? () => {
+            g.next();
+            setFinishing(false);
+            busy.current = false;
+          }
+        : undefined,
+    );
+  }, [st, finishing]);
 
   useLayoutEffect(() => {
-    if (st.phase !== "card") setSoon(false);
     const main = root.current;
     if (!main) return;
     const panel = main.querySelector(".s1-desk");
     if (panel) panel.scrollTop = 0;
     main
       .querySelector<HTMLButtonElement>(
-        ".pg-spot:enabled, .s1-desk button:enabled, .pg-card button",
+        ".pg-spot:enabled, .s1-desk button:enabled, .pg-card button, .st-route:enabled",
       )
       ?.focus({ preventScroll: true });
   }, [st.phase, st.idx]);
 
-  useLayoutEffect(() => {
-    if (soon) root.current?.querySelector('[role="status"]')?.scrollIntoView({ block: "nearest" });
-  }, [soon]);
-
-  if (failed || !sc)
+  if (failed)
     return (
       <main className="pg pg-list s1" data-testid="stage1" data-phase={st.phase}>
         <p role="alert">이 기기에서는 3D 무대를 열 수 없어요. 같은 이야기를 2D로 볼 수 있어요.</p>
@@ -66,75 +88,86 @@ export default function Stage1() {
       </main>
     );
   const looking = st.phase === "look" || st.phase === "clue";
+  const record = st.phase === "card" || st.phase === "chart";
   return (
-    <div
-      className="pg s1"
-      ref={root}
-      data-testid="stage1"
-      data-phase={st.phase}
-      data-scene={sc.id}
-      onClickCapture={unlock}
-    >
-      <header className="s1-head" inert={st.phase === "card"}>
-        <b>
-          <i>{sc.id}</i>
-          {sc.title}
-        </b>
-        <span>나는 {sc.play}</span>
-        {looking && (
-          <strong>
-            {sc.lookMeter} {st.l.looked.length}/{sc.looks}
-          </strong>
-        )}
-        <button
-          aria-label={quiet ? "소리 켜기" : "소리 끄기"}
-          onClick={() => {
-            setMuted(!quiet);
-            setQuiet(!quiet);
-          }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+    <div data-testid="stage1" data-phase={st.phase} data-scene={sc?.id ?? "end"}>
+      <div
+        className="pg s1"
+        ref={root}
+        data-testid="story"
+        data-phase={st.phase}
+        data-scene={sc?.id ?? "end"}
+        onClickCapture={unlock}
+      >
+        <header className="s1-head" inert={record}>
+          <b>
+            {sc && <i>{sc.id}</i>}
+            {sc?.title ?? "1장의 끝"}
+          </b>
+          {sc && <span>나는 {sc.play}</span>}
+          {sc?.paths && (
+            <strong aria-label={`솔이 기운 ${st.l.energy}`}>
+              솔이 기운 {"●".repeat(st.l.energy)}
+              {"○".repeat(3 - st.l.energy)}
+            </strong>
+          )}
+          {sc && looking && (
+            <strong>
+              {sc.lookMeter} {st.l.looked.length}/{sc.looks}
+            </strong>
+          )}
+          <button
+            aria-label={quiet ? "소리 켜기" : "소리 끄기"}
+            onClick={() => {
+              setMuted(!quiet);
+              setQuiet(!quiet);
+            }}
           >
-            <path d="M3 9h4l5-4v14l-5-4H3Z" />
-            <path d={quiet ? "M16 10l5 5m0-5-5 5" : "M16 9q3 3 0 6m3-9q6 6 0 12"} />
-          </svg>
-        </button>
-        <a href="#/proto">시안 목록</a>
-      </header>
-      <div className="s1-scene" ref={scene}>
-        <canvas ref={canvas} className="pg-canvas" aria-hidden="true" />
-        {st.phase === "look" && <LookSpots g={g} />}
-      </div>
-      <div className="s1-desk" aria-live="polite">
-        {line && (
-          <button className={`s1-line who-${line.who}`} data-testid="cap" onClick={g.next}>
-            <b>{line.who || sc.when}</b>
-            <span>{line.say}</span>
-            <em>눌러서 계속 ▸</em>
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 9h4l5-4v14l-5-4H3Z" />
+              <path d={quiet ? "M16 10l5 5m0-5-5 5" : "M16 9q3 3 0 6m3-9q6 6 0 12"} />
+            </svg>
           </button>
-        )}
-        {st.phase === "look" && <LookAction g={g} />}
-        {st.phase === "clue" && <Clue g={g} />}
-        {st.phase === "pick" && <Pick g={g} />}
-        {st.phase === "decide" && <Decide g={g} />}
-      </div>
-      {st.phase === "card" && (
-        <div className="s1-record">
-          <Card
-            g={{ ...g, nextScene: () => setSoon(true) }}
-            notice={soon ? "1-2는 아직 만들고 있다" : ""}
-          />
+          <a href="#/proto">시안 목록</a>
+        </header>
+        <div className="s1-scene" data-clue={st.clue ?? undefined} ref={scene}>
+          <canvas ref={canvas} className="pg-canvas" aria-hidden="true" />
+          {st.phase === "look" && <LookSpots g={g} />}
         </div>
-      )}
+        <div className="s1-desk" aria-live="polite">
+          {line && (
+            <button
+              className={`s1-line who-${line.who}`}
+              data-testid="cap"
+              onClick={advance}
+              disabled={finishing}
+            >
+              <b>{line.who || sc?.when || "1장의 끝"}</b>
+              <span>{line.say}</span>
+              <em>눌러서 계속 ▸</em>
+            </button>
+          )}
+          {st.phase === "look" && <LookAction g={g} />}
+          {st.phase === "clue" && <Clue g={g} />}
+          {st.phase === "stopPick" && <StopPick g={g} />}
+          {st.phase === "pick" && <Pick g={g} />}
+          {st.phase === "decide" && <Decide g={g} />}
+        </div>
+        {st.phase === "map" && <Map g={g} />}
+        {record && (
+          <div className="s1-record">{st.phase === "chart" ? <Chart g={g} /> : <Card g={g} />}</div>
+        )}
+      </div>
     </div>
   );
 }

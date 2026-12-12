@@ -20,7 +20,7 @@
 
 `bg_gate.jpg`와 `sol_{cold,smile}.webp`는 새 이야기 시안(1-1 교문)의 배경과 솔이다. 같은 방법으로 만들었고 크기 줄이기, 자르기, 배경 투명 처리를 했다.
 
-1장(2D)의 `bg_hall_rain.jpg`, `bg_cafeteria_back.jpg`, `bg_backstairs.jpg`, `bg_nurse.jpg`, `bg_class_rain.jpg`, `ch1_end.jpg`와 지우 그림 `jiwoo_{listen,smile}.webp`도 같은 방법으로 만들었다. 실존 인물·학교·상표를 그리지 않았고, 크기 줄이기와 배경 투명 처리만 했다.
+1장(2D와 그림책 무대)의 `bg_hall_rain.jpg`, `bg_cafeteria_back.jpg`, `bg_backstairs.jpg`, `bg_nurse.jpg`, `bg_class_rain.jpg`, `ch1_end.jpg`와 지우 그림 `jiwoo_{listen,smile}.webp`, 서준 그림 `seojun_shrug.webp`, `seojun_wow.webp`도 같은 방법으로 만들었다. 실존 인물·학교·상표를 그리지 않았고, 크기 줄이기와 배경 투명 처리만 했다.
 
 `public/icon.svg`와 분실물 퍼즐의 그림은 코드로 직접 그린 벡터다.
 

@@ -2,7 +2,7 @@ import * as T from "three";
 import { img } from "@/haru/img";
 import { spots } from "./direction";
 
-function paint(width: number, height: number, draw: (p: CanvasRenderingContext2D) => void) {
+export function paint(width: number, height: number, draw: (p: CanvasRenderingContext2D) => void) {
   const page = document.createElement("canvas");
   page.width = width;
   page.height = height;
@@ -12,25 +12,7 @@ function paint(width: number, height: number, draw: (p: CanvasRenderingContext2D
   return map;
 }
 
-export function scenery(scene: T.Scene, redraw: () => void) {
-  const wood = new T.MeshLambertMaterial({
-    map: paint(1024, 128, (p) => {
-      p.fillStyle = "#9e5936";
-      p.fillRect(0, 0, 1024, 128);
-      for (let y = 0; y < 135; y++) {
-        p.beginPath();
-        p.moveTo(0, y);
-        p.bezierCurveTo(270, y + 12 * Math.sin(y / 10), 820, y - 18 * Math.cos(y / 14), 1024, y);
-        p.strokeStyle = y % 3 ? "#562a1c22" : "#ffdc9255";
-        p.stroke();
-      }
-    }),
-  });
-  const matte = (color: number) => new T.MeshLambertMaterial({ color });
-  const umber = matte(0x553220);
-  const gold = matte(0xeab257);
-  const ivory = matte(0xffe9b7);
-  const ink = matte(0x243352);
+export function blocks() {
   const cube = new T.BoxGeometry();
   const block = (
     parent: T.Object3D,
@@ -48,6 +30,30 @@ export function scenery(scene: T.Scene, redraw: () => void) {
     parent.add(box);
     return box;
   };
+
+  return block;
+}
+
+export function scenery(scene: T.Scene) {
+  const wood = new T.MeshLambertMaterial({
+    map: paint(1024, 128, (p) => {
+      p.fillStyle = "#9e5936";
+      p.fillRect(0, 0, 1024, 128);
+      for (let y = 0; y < 135; y++) {
+        p.beginPath();
+        p.moveTo(0, y);
+        p.bezierCurveTo(270, y + 12 * Math.sin(y / 10), 820, y - 18 * Math.cos(y / 14), 1024, y);
+        p.strokeStyle = y % 3 ? "#562a1c22" : "#ffdc9255";
+        p.stroke();
+      }
+    }),
+  });
+  const matte = (color: number) => new T.MeshLambertMaterial({ color });
+  const umber = matte(0x553220);
+  const gold = matte(0xeab257);
+  const ivory = matte(0xffe9b7);
+
+  const block = blocks();
   // 앞턱과 기둥 바로 뒤에 가림막을 세워 막대와 수채화가 틀 밖으로 나오지 않게 한다.
   const mask = new T.MeshBasicMaterial({ color: scene.background as T.Color });
   block(scene, mask, 20, 6, 0.04, 0, -3, -0.16);
@@ -130,6 +136,31 @@ export function scenery(scene: T.Scene, redraw: () => void) {
     }
   }
 
+  // 마지막 막과 배경 전환에 함께 쓰는 두 폭의 주름 커튼.
+  const curtains = [-1, 1].map((side) => {
+    const cloth = new T.PlaneGeometry(4.5, 4.17, 96, 1).translate(-side * 2.25, 0, 0);
+    const pos = cloth.attributes.position!;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, 0.074 * Math.cos(pos.getX(i) * 14));
+    cloth.computeVertexNormals();
+    const half = new T.Mesh(cloth, velvet);
+    half.position.set(side * 4.45, 2.35, -0.095);
+    scene.add(half);
+    return half;
+  });
+  return (amount: number) => {
+    for (const half of curtains) {
+      half.visible = amount > 0;
+      half.scale.x = amount;
+    }
+  };
+}
+
+export function gateSet(scene: T.Group, redraw: () => void) {
+  const block = blocks();
+  const ink = new T.MeshLambertMaterial({ color: 0x243352 });
+  const ivory = new T.MeshLambertMaterial({ color: 0xffe9b7 });
+  const gold = new T.MeshLambertMaterial({ color: 0xeab257 });
+  const umber = new T.MeshLambertMaterial({ color: 0x553220 });
   // 살펴볼 서류와 카메라, 달아난 아이가 떨어뜨린 스케치북.
   const clues = new T.Group();
   scene.add(clues);
@@ -145,19 +176,41 @@ export function scenery(scene: T.Scene, redraw: () => void) {
       block(prop, gold, 0.06, 0.065, 0.03, 0.115, 0, 0.15);
     } else {
       block(prop, id === "list" ? umber : ink, 0.78, 0.94, 0.05, 0, 0, 0);
-      block(prop, ivory, 0.705, 0.87, 0.02, 0, 0, 0.04);
-      block(prop, gold, 0.33, 0.105, 0.06, 0, 0.414, 0.065);
-      for (let i = 0; i < 6; i++)
-        block(
-          prop,
-          i === 2 ? gold : ink,
-          i === 2 ? 0.28 : 0.51,
-          0.022,
-          0.01,
-          -0.025,
-          0.265 - i * 0.11,
-          0.06,
-        );
+      const list = id === "list";
+      const sheet = paint(380, 456, (p) => {
+        p.fillStyle = list ? "#fff5d7" : "#e1edf1";
+        p.fillRect(0, 0, 380, 456);
+        p.fillStyle = "#343952";
+        p.font = "bold 41px sans-serif";
+        p.fillText(list ? "5-2  명단" : "방문 기록", 48, 96);
+        p.font = "35px sans-serif";
+        for (let i = 0; i < 5; i++) {
+          const y = 133 + i * 60;
+          if (list && i === 2) {
+            p.fillStyle = "#f7ca65";
+            p.fillRect(24, y - 6, 332, 53);
+          }
+          p.fillStyle = "#505979";
+          if (list) p.fillText(String(15 + i), 44, y + 34);
+          p.fillRect(30, y + 47, 320, 2);
+          if (!list || i !== 2) p.fillRect(list ? 130 : 46, y + 18, 108 + (i % 3) * 32, 7);
+        }
+        if (!list) {
+          p.strokeStyle = "#bb503d";
+          p.lineWidth = 9;
+          p.beginPath();
+          p.arc(284, 322, 53, 0, Math.PI * 2);
+          p.stroke();
+          p.font = "bold 36px sans-serif";
+          p.fillStyle = p.strokeStyle;
+          p.fillText("확인", 248, 335);
+        }
+      });
+      block(prop, new T.MeshBasicMaterial({ map: sheet }), 0.705, 0.87, 0.02, 0, 0, 0.04);
+      if (list) block(prop, gold, 0.33, 0.105, 0.06, 0, 0.414, 0.065);
+      else
+        for (let j = 0; j < 6; j++)
+          block(prop, ink, 0.12, 0.035, 0.09, -0.36, 0.34 - j * 0.135, 0.055);
     }
   }
   const book = new T.Group();
@@ -170,7 +223,7 @@ export function scenery(scene: T.Scene, redraw: () => void) {
 }
 
 /** 교문은 같은 시점에서 수채화의 각 점을 깊이 방향으로만 옮겨 만든다. */
-function backdrop(scene: T.Scene, redraw: () => void) {
+function backdrop(scene: T.Group, redraw: () => void) {
   const geo = new T.PlaneGeometry(1, 1, 144, 81);
   const pos = geo.attributes.position!,
     uv = geo.attributes.uv!;
@@ -229,6 +282,9 @@ function backdrop(scene: T.Scene, redraw: () => void) {
     redraw();
   }
   carve();
+  // 가까이 갈수록 깊이를 줄여 화면 가장자리의 건물 선이 휘지 않게 한다.
+  geo.morphAttributes.position = [pos.clone()];
+  panel.updateMorphTargets();
   const depth = new Image();
   depth.onload = () => {
     const c = document.createElement("canvas");
@@ -265,6 +321,9 @@ function backdrop(scene: T.Scene, redraw: () => void) {
   });
   return {
     paper,
+    flatten(amount: number) {
+      panel.morphTargetInfluences![0] = amount;
+    },
     open(amount: number) {
       doors.visible = amount > 0;
       leaves[0]!.rotation.y = -amount * 1.04;
@@ -273,6 +332,43 @@ function backdrop(scene: T.Scene, redraw: () => void) {
     dispose() {
       disposed = true;
       depth.onload = null;
+    },
+  };
+}
+
+// 세트 안에서 공유한 도형과 그림은 한 번만 반납한다.
+export function release(root: T.Object3D) {
+  root.removeFromParent();
+  const resources = new Set<T.BufferGeometry | T.Material | T.Texture | T.InstancedMesh>();
+  root.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    if (o instanceof T.InstancedMesh) resources.add(o);
+    resources.add(o.geometry);
+    resources.add(o.material);
+    if (o.material.map) resources.add(o.material.map);
+  });
+  for (const item of resources) item.dispose();
+}
+
+export function sheetSet(parent: T.Group, bg: string, redraw: () => void) {
+  const paper = new T.MeshBasicMaterial();
+  const panel = new T.Mesh(new T.PlaneGeometry(1, 1), paper);
+  panel.visible = false;
+  parent.add(panel);
+  const width = bg === "ch1_end.jpg" ? 9.7 : 10.6;
+  panel.position.set(0, bg === "ch1_end.jpg" ? 2.17 : 1.96, -1.55);
+  let active = true;
+  paper.map = new T.TextureLoader().load(img(bg), (map) => {
+    if (!active) return;
+    panel.scale.set(width, (width * map.image.height) / map.image.width, 1);
+    panel.visible = true;
+    redraw();
+  });
+  paper.map.colorSpace = T.SRGBColorSpace;
+  return {
+    paper,
+    dispose() {
+      active = false;
     },
   };
 }

@@ -182,7 +182,7 @@ export function Clue({ g }: { g: S }) {
 }
 
 /** 이동 장면의 약도 */
-function Map({ g }: { g: S }) {
+export function Map({ g }: { g: S }) {
   const { sc, c } = g;
   if (!sc?.paths) return null;
   return (
@@ -220,7 +220,7 @@ function Map({ g }: { g: S }) {
   );
 }
 
-function StopPick({ g }: { g: S }) {
+export function StopPick({ g }: { g: S }) {
   const { sc, st } = g;
   const stop = sc?.paths?.find((p) => p.id === st.l.path)?.stops[st.l.stop];
   if (!stop?.opts) return null;
@@ -292,7 +292,7 @@ export function Decide({ g }: { g: S }) {
   );
 }
 
-export function Card({ g, notice }: { g: S; notice?: string }) {
+export function Card({ g }: { g: S }) {
   const { sc, c, st, save } = g;
   const e = sc?.endings.find((x) => x.id === st.l.end);
   if (!sc || !e) return null;
@@ -322,17 +322,12 @@ export function Card({ g, notice }: { g: S; notice?: string }) {
           이 장면 다시
         </button>
       </div>
-      {notice && (
-        <p className="st-soon" role="status">
-          {notice}
-        </p>
-      )}
     </section>
   );
 }
 
 /** 1장 흐름도: 지나온 길은 밝게, 가 보지 않은 길은 가려서 */
-function Chart({ g }: { g: S }) {
+export function Chart({ g }: { g: S }) {
   const { st, save } = g;
   const m = st.m;
   return (

@@ -16,8 +16,8 @@ import {
 } from "./types";
 
 const TALK = ["ask", "pick", "reply", "decide"];
-// 서준 그림은 아직 없다(생성 한도). 그림이 생기면 true로 바꾼다
-const SEOJUN_ART = false;
+// 서준은 짝꿍을 살펴보거나 아이들과 대화를 시작하면 등장한다.
+const SEOJUN_ART = true;
 const haruFace = (c: Ctx) =>
   c.m.knee === "다침"
     ? "haru_hurt.webp"

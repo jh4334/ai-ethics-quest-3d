@@ -16,6 +16,17 @@ describe("1장 세 장면", () => {
     }
   });
 
+  it("서준은 말을 걸면 나타나고 출석부 이야기를 들으면 놀란다", () => {
+    const room = CH1[2]!;
+    const c = ctx();
+    c.l.looked.push("seojun");
+    const seojun = (phase: string) => room.cast(c, phase, room.bg).find((f) => f.key === "seojun");
+    expect(seojun("look")).toBeUndefined();
+    expect(seojun("clue")?.src).toBe("seojun_shrug.webp");
+    c.l.picks.push("desk");
+    expect(seojun("reply")?.src).toBe("seojun_wow.webp");
+  });
+
   it("단서가 필요한 대답은 그 장면에 있는 단서를 가리킨다", () => {
     for (const sc of CH1) {
       const spots = new Set((sc.spots ?? []).map((s) => s.id));

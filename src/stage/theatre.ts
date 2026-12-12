@@ -1,77 +1,13 @@
 import * as T from "three";
-import { clamp01, ease, pinSpots, sticker } from "@/proto/look/kit";
+import { clamp01, ease, pinSpots } from "@/proto/look/kit";
 import { spots, type Direction } from "./direction";
-import { scenery } from "./scenery";
-
-const home: Record<string, [number, number, number, number]> = {
-  haru: [-0.65, -0.04, -0.41, 2.78],
-  sol: [0.86, 0.43, -0.49, 1.96],
-  dot: [2.24, 0.54, -0.58, 1.84],
-};
-
-function puppet(key: string, height: number) {
-  const group = new T.Group();
-  const paper = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0);
-  const face = new T.Mesh(
-    paper,
-    new T.MeshBasicMaterial({
-      transparent: true,
-      alphaTest: 0.04,
-      side: T.DoubleSide,
-    }),
-  );
-  const shadow = new T.Mesh(
-    paper,
-    new T.MeshBasicMaterial({
-      color: 0x291a20,
-      transparent: true,
-      opacity: 0.21,
-      depthWrite: false,
-      side: T.DoubleSide,
-    }),
-  );
-  shadow.position.set(0.056, -0.055, -0.035);
-  const rod = new T.Mesh(
-    new T.CylinderGeometry(0.03, 0.03, 2, 8),
-    new T.MeshLambertMaterial({ color: 0x96512e }),
-  );
-  rod.position.set(0, -0.87, -0.025);
-  group.add(rod, shadow, face);
-  group.visible = false;
-  if (key === "haru") {
-    const badge = new T.Mesh(
-      new T.BoxGeometry(0.43, 0.22, 0.018),
-      new T.MeshBasicMaterial({ color: 0xffedbe }),
-    );
-    badge.position.set(0, 1.07, 0.022);
-    badge.rotation.z = -0.1;
-    const ink = new T.MeshBasicMaterial({ color: 0x757790 });
-    for (const [x, y, w] of [
-      [-0.045, 0.025, 0.23],
-      [0.04, -0.035, 0.19],
-    ] as const) {
-      const mark = new T.Mesh(new T.PlaneGeometry(w, 0.023), ink);
-      mark.position.set(x, y, 0.012);
-      badge.add(mark);
-    }
-    group.add(badge);
-  }
-  return { group, face, shadow, height, src: "" };
-}
-
-/** 인형이 바뀔 때만 반 해상도로 번진 그림자를 만든다. */
-function softShadow(source: HTMLCanvasElement) {
-  const sheet = document.createElement("canvas");
-  sheet.width = Math.ceil(source.width / 2);
-  sheet.height = Math.ceil(source.height / 2);
-  const p = sheet.getContext("2d")!;
-  p.filter = "blur(4px)";
-  p.drawImage(source, 0, 0, sheet.width, sheet.height);
-  return new T.CanvasTexture(sheet);
-}
+import { scenery, gateSet, sheetSet, release } from "./scenery";
+import { players } from "./puppets";
+import { hallSet } from "./hall";
+import { classroom } from "./classroom";
 
 // 한 묶음의 삼각형으로 빗방울 수와 폭을 함께 바꾼다.
-function shower(scene: T.Scene) {
+function shower(scene: T.Group) {
   const drops = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1),
     new T.MeshBasicMaterial({ color: 0xe1eeff, transparent: true, depthWrite: false }),
@@ -116,66 +52,87 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
   const redraw = () => {
     dirty = true;
   };
-  const { gate, book, clues } = scenery(scene, redraw);
-  const rain = shower(scene);
-  const actors = new Map<string, ReturnType<typeof puppet>>();
-  for (const [name, pose] of Object.entries(home)) {
-    const actor = puppet(name, pose[3]);
-    actors.set(name, actor);
-    scene.add(actor.group);
+
+  const curtains = scenery(scene);
+  const actors = players(scene, redraw);
+  function install(cue: Direction) {
+    const set = new T.Group();
+    scene.add(set);
+    const entry = cue.id === "1-1" ? gateSet(set, redraw) : null;
+    const rain = entry ? shower(set) : null;
+    const hall = cue.id === "1-2" ? hallSet(set) : null;
+    const room = cue.id === "1-3" ? classroom(set) : null;
+    const back = entry?.gate ?? sheetSet(set, cue.bg, redraw);
+    return {
+      paper: back.paper,
+      draw(cue: Direction, t: number, dt: number, still: boolean, blend: number, p: number) {
+        if (entry) {
+          const { gate, book, clues } = entry;
+          const action = cue.exit?.action;
+          clues.visible = cue.looking;
+          gate.flatten(clamp01((5.8 - camera.position.z) / 2.5));
+          gate.open(
+            action === "pass" || action === "turn" || action === "alone"
+              ? ease.inOut(clamp01(departure * 2.5))
+              : 0,
+          );
+          book.visible = action === "run" && departure > 0.15;
+          const fall = ease.inOut(clamp01((departure - 0.15) * 2));
+          book.position.set(0.15 + fall * 0.65, 1.57 - fall * 0.85, -0.26);
+          book.rotation.set(-fall * 0.54, 0, 0.35 - fall * 0.56);
+          rain?.(t, cue.rain);
+        }
+        hall?.(cue, dt, still, p, ease.inOut(together));
+        room?.(cue, p, blend);
+      },
+      dispose() {
+        back.dispose();
+        release(set);
+      },
+    };
   }
+  let set = install(initial);
   const pins = Object.fromEntries(
     Object.entries(spots).map(([id, pos]) => [id, new T.Vector3(...pos)]),
   );
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let disposed = false;
-  let cue = initial;
+
+  let cue = initial,
+    pending: Direction | undefined;
   let elapsed = 0,
     departure = 0,
-    rise = 0,
-    dot = 0;
-  const target = new T.Vector3();
-  const tint = new T.Color();
+    together = 0,
+    curtain = 0;
+  let finish: (() => void) | undefined;
+  const target = new T.Vector3(),
+    pos = new T.Vector3();
+  const tint = new T.Color(),
+    light = new T.Color();
   const cold = new T.Color(0xb3d3ff),
     warm = new T.Color(0xffdfad);
   const wash = new T.Color(0xb9d4fb),
     paper = new T.Color(0xfff9ef);
-  const pos = new T.Vector3();
   let started = false;
-  let turning = 0;
-
-  // 새 그림이 늦게 도착해도 이전 표정이 덮어쓰지 않게 한다.
-  function update(next: Direction) {
-    cue = next;
-    redraw();
-    if (cue.opening) {
-      rise = 0;
-      dot = 0;
+  function apply(next: Direction) {
+    if (cue.bg !== next.bg) {
+      set.dispose();
+      set = install(next);
       started = false;
     }
+    actors.update(next, cue);
+    cue = next;
     if (!cue.exit) departure = 0;
-    if (cue.phase === "look") root.classList.add("s1-moving");
-    clues.visible = cue.phase === "look" || cue.phase === "clue";
-    for (const fig of cue.cast) {
-      const actor = actors.get(fig.key)!;
-      if (actor.src === fig.src) continue;
-      actor.src = fig.src;
-      void sticker(fig.src, 9).then(({ tex, aspect }) => {
-        if (disposed || actor.src !== fig.src) {
-          tex.dispose();
-          return;
-        }
-        redraw();
-        actor.face.material.map?.dispose();
-        actor.shadow.material.map?.dispose();
-        for (const mesh of [actor.face, actor.shadow]) {
-          mesh.material.map =
-            mesh === actor.face ? tex : softShadow(tex.image as HTMLCanvasElement);
-          mesh.material.needsUpdate = true;
-          // 도트의 원화는 오른쪽을 본다. 평소에는 왼쪽 아이들을 바라본다.
-          mesh.scale.set(actor.height * aspect * (fig.key === "dot" ? -1 : 1), actor.height, 1);
-        }
-      });
+    if (!cue.leaveTogether) together = 0;
+    if (cue.opening) started = false;
+  }
+  function update(next: Direction, done?: () => void) {
+    finish = done;
+    redraw();
+    if (next.phase === "look") root.classList.add("s1-moving");
+    if (next.bg !== cue.bg) pending = next;
+    else {
+      pending = undefined;
+      apply(next);
     }
   }
   update(initial);
@@ -203,98 +160,71 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
     if (!still) elapsed += dt;
     const t = still ? 0 : elapsed;
     const blend = still ? 1 : 1 - Math.exp(-dt * 4.1);
+
+    if (pending || cue.closing) {
+      curtain = still ? 1 : clamp01(curtain + dt * (pending ? 4.2 : 1.56));
+      if (pending && curtain === 1) {
+        apply(pending);
+        pending = undefined;
+        if (still) curtain = 0;
+      }
+    } else curtain = still ? 0 : clamp01(curtain - dt * 2.85);
+    curtains(ease.inOut(curtain));
     const { shot, exit, focus } = cue;
     const [x, y, h, w] = shot;
-    const distance = Math.max(h, w / camera.aspect) / (2 * Math.tan(Math.PI / 10));
-    target.set(x, y, distance);
+    const height = Math.max(h, w / camera.aspect);
+    // 화면이 넓어져도 단서가 무대 틀 바깥으로 밀리지 않도록 양옆의 여백을 맞춘다.
+    const limit = Math.max(0, 5.08 - height * camera.aspect * 0.5);
+    target.set(T.MathUtils.clamp(x, -limit, limit), y, height / (2 * Math.tan(Math.PI / 10)));
     pos.lerp(target, started ? blend : 1);
     started = true;
     camera.position.copy(pos);
     camera.updateMatrixWorld();
-    if (cue.phase === "look") {
+    if (cue.phase === "look" && !pending) {
       pinSpots(root, camera, pins);
-      root.classList.toggle("s1-moving", pos.distanceToSquared(target) > 0.12);
+      root.classList.toggle("s1-moving", curtain > 0.08 || pos.distanceToSquared(target) > 0.12);
     }
-
-    if (!cue.opening) rise = still ? 1 : Math.min(1, rise + dt * 0.85);
-    dot = T.MathUtils.lerp(dot, Number(cue.dot), blend);
     if (exit) departure = still ? 1 : clamp01(departure + dt / exit.duration);
+    if (cue.leaveTogether && departure === 1) together = still ? 1 : clamp01(together + dt * 1.37);
     const progress = ease.inOut(departure);
-    const dark = exit?.action === "shut" ? progress : 0;
-    const through = exit?.action === "pass" || exit?.action === "turn" || exit?.action === "alone";
-    gate.open(through ? ease.inOut(clamp01(departure * 2.5)) : 0);
+    const dark =
+      exit?.action === "shut" ? progress * 0.81 : exit?.action === "chair" ? progress * 0.51 : 0;
+    const chill = cue.cold ? 1 : (3 - cue.energy) * 0.29;
     lamp.target.position.x = T.MathUtils.lerp(lamp.target.position.x, cue.light, blend);
     lamp.target.position.y = 1.6;
     lamp.position.x = T.MathUtils.lerp(lamp.position.x, cue.light - 1.8, blend);
-    lamp.color.lerp(cue.cold ? cold : warm, blend);
+    lamp.color.lerp(tint.copy(warm).lerp(cold, chill), blend);
     lamp.intensity = 52 * (1 - dark);
     sky.intensity = 1.84 - dark * 1.56;
+    light.copy(paper).lerp(wash, chill);
     tint
-      .copy(cue.cold ? wash : paper)
+      .copy(light)
       .multiplyScalar((1 - 0.032 * cue.rain) * (focus ? 0.83 : 1) * (1 - dark * 0.92));
-    gate.paper.color.lerp(tint, blend);
-
-    for (const fig of cue.cast) {
-      const { group, face, shadow } = actors.get(fig.key)!;
-      const [baseX, baseY, baseZ] = home[fig.key]!;
-      const isDot = fig.key === "dot";
-      const up = isDot
-        ? dot
-        : ease.outBack(clamp01((rise - (fig.key === "sol" ? 0.18 : 0)) / 0.82));
-      const move = fig.exit ? progress : 0;
-      const inside = fig.exit === "in" && through ? move : 0;
-      const side = fig.exit === "left" ? -1 : fig.exit === "right" ? 1 : 0;
-      const running = exit?.action === "run";
-      const step = side && !still ? Math.sin(move * (running ? 30 : 21)) : 0;
-      group.position.set(
-        baseX * (1 - inside * 0.68) + move * side * 6.2 + (isDot ? (1 - dot) * 2.65 : 0),
-        baseY - (1 - up) * (isDot ? 0.6 : 3.35) + Math.abs(step) * 0.09 - inside * 0.23,
-        baseZ - inside * 1.26,
-      );
-      group.scale.setScalar(1 - inside * 0.52);
-      group.rotation.z =
-        step * 0.044 + (still ? 0 : Math.sin(t * (fig.key === "sol" ? 11 : 1.75)) * 0.013);
-      if (isDot) {
-        turning = cue.turn ? Math.min(1, turning + (still ? 1 : dt * 1.55)) : 0;
-        group.rotation.y = Math.PI * ease.inOut(turning);
-        shadow.visible = turning < 0.5;
-      }
-      const opacity = (isDot ? dot : 1) * (1 - clamp01((move - 0.67) * 3.1));
-      group.visible = !!face.material.map && up > 0.01 && opacity > 0.025;
-      face.material.opacity = opacity;
-      shadow.material.opacity = opacity * 0.23;
-      const bright = focus && focus !== fig.key ? 0.69 : 1;
-      tint.copy(cue.cold ? wash : paper).multiplyScalar(bright * (1 - dark * 0.86));
-      face.material.color.lerp(tint, blend);
-    }
-    book.visible = exit?.action === "run" && departure > 0.15;
-    const fall = ease.inOut(clamp01((departure - 0.15) * 2));
-    book.position.set(0.15 + fall * 0.65, 1.57 - fall * 0.85, -0.26);
-    book.rotation.set(-fall * 0.54, 0, 0.35 - fall * 0.56);
-    rain(t, cue.rain);
+    set.paper.color.lerp(tint, blend);
+    actors.draw(cue, t, dt, still, blend, progress, light, dark, ease.inOut(together));
+    set.draw(cue, t, dt, still, blend, progress);
     renderer.render(scene, camera);
+    // 실제 마지막 프레임이 그려진 뒤 한 번만 다음 카드나 흐름도로 넘어간다.
+    if (
+      finish &&
+      !pending &&
+      (cue.closing ? curtain === 1 : cue.leaveTogether ? together === 1 : departure === 1)
+    ) {
+      const done = finish;
+      finish = undefined;
+      done();
+    }
   };
   raf = requestAnimationFrame(frame);
   return {
     update,
     dispose() {
-      disposed = true;
       cancelAnimationFrame(raf);
       observer.disconnect();
       motion.removeEventListener("change", redraw);
-      gate.dispose();
-      // 여러 인형이 공유하는 그림과 도형은 한 번씩만 반납한다.
-      const geometries = new Set<T.BufferGeometry>();
-      const materials = new Set<T.Material>();
-      const textures = new Set<T.Texture>();
-      scene.traverse((o) => {
-        if (!(o instanceof T.Mesh)) return;
-        if (o instanceof T.InstancedMesh) o.dispose();
-        geometries.add(o.geometry);
-        materials.add(o.material);
-        if (o.material.map) textures.add(o.material.map);
-      });
-      for (const item of [...geometries, ...materials, ...textures]) item.dispose();
+      actors.clear();
+      set.dispose();
+      release(scene);
       renderer.dispose();
     },
   };
