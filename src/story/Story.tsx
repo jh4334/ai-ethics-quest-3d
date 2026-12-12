@@ -103,6 +103,17 @@ function Hud({ g }: { g: S }) {
 }
 
 function Look({ g }: { g: S }) {
+  const { sc } = g;
+  if (!sc?.spots) return null;
+  return (
+    <>
+      <LookSpots g={g} />
+      <LookAction g={g} />
+    </>
+  );
+}
+
+export function LookSpots({ g }: { g: S }) {
   const { sc, st } = g;
   if (!sc?.spots) return null;
   const left = (sc.looks ?? 0) - st.l.looked.length;
@@ -124,21 +135,29 @@ function Look({ g }: { g: S }) {
           </button>
         );
       })}
-      <div className="pg-act">
-        <p>
-          {left > 0
-            ? `${sc.lookHint ?? ""} (${left}곳 더 볼 수 있다)`
-            : "더 볼 수 없다. 이제 움직이자."}
-        </p>
-        <button className="pg-btn ghost" onClick={g.leaveLook} data-testid="leave">
-          {sc.lookDone ?? "다음으로"}
-        </button>
-      </div>
     </>
   );
 }
 
-function Clue({ g }: { g: S }) {
+export function LookAction({ g }: { g: S }) {
+  const { sc, st } = g;
+  if (!sc) return null;
+  const left = (sc.looks ?? 0) - st.l.looked.length;
+  return (
+    <div className="pg-act">
+      <p>
+        {left > 0
+          ? `${sc.lookHint ?? ""} (${left}곳 더 볼 수 있다)`
+          : "더 볼 수 없다. 이제 움직이자."}
+      </p>
+      <button className="pg-btn ghost" onClick={g.leaveLook} data-testid="leave">
+        {sc.lookDone ?? "다음으로"}
+      </button>
+    </div>
+  );
+}
+
+export function Clue({ g }: { g: S }) {
   const { sc, st, c } = g;
   const s = sc?.spots?.find((x) => x.id === st.clue);
   if (!sc || !s) return null;
@@ -217,7 +236,7 @@ function StopPick({ g }: { g: S }) {
   );
 }
 
-function Pick({ g }: { g: S }) {
+export function Pick({ g }: { g: S }) {
   const { sc, st } = g;
   const round = sc?.rounds[st.round];
   if (!sc || !round) return null;
@@ -246,7 +265,7 @@ function Pick({ g }: { g: S }) {
   );
 }
 
-function Decide({ g }: { g: S }) {
+export function Decide({ g }: { g: S }) {
   const { sc, c, st } = g;
   if (!sc) return null;
   return (
@@ -273,7 +292,7 @@ function Decide({ g }: { g: S }) {
   );
 }
 
-function Card({ g }: { g: S }) {
+export function Card({ g, notice }: { g: S; notice?: string }) {
   const { sc, c, st, save } = g;
   const e = sc?.endings.find((x) => x.id === st.l.end);
   if (!sc || !e) return null;
@@ -303,6 +322,11 @@ function Card({ g }: { g: S }) {
           이 장면 다시
         </button>
       </div>
+      {notice && (
+        <p className="st-soon" role="status">
+          {notice}
+        </p>
+      )}
     </section>
   );
 }

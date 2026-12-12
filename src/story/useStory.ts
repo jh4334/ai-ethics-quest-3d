@@ -46,21 +46,21 @@ type St = {
 };
 type Save = { si: number; snaps: Mem[]; seen: Record<string, string[]> };
 
-const KEY = "haru-ch1-v1";
+export const CH1_KEY = "haru-ch1-v1";
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
-function load(): Save {
+function load(key: string): Save {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as Save | null;
+    const v = JSON.parse(localStorage.getItem(key) ?? "null") as Save | null;
     if (v && typeof v.si === "number" && Array.isArray(v.snaps)) return v;
   } catch {
     /* 저장 값이 깨졌으면 처음부터 */
   }
   return { si: 0, snaps: [newMem()], seen: {} };
 }
-function store(s: Save) {
+function store(key: string, s: Save) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(key, JSON.stringify(s));
   } catch {
     /* 저장할 수 없는 기기 */
   }
@@ -107,8 +107,8 @@ function begin(si: number, m0: Mem): St {
 }
 
 /** 1장 진행. 장면이 바뀔 때마다 저장해서, 다시 열면 그 장면 처음부터 이어 한다. */
-export function useStory() {
-  const [save, setSave] = useState<Save>(load);
+export function useStory(key = CH1_KEY) {
+  const [save, setSave] = useState<Save>(() => load(key));
   const [st, setSt] = useState<St>(() => begin(save.si, save.snaps[save.si] ?? newMem()));
   const sc: Scene | undefined = CH1[st.si];
   const c: Ctx = { m: st.m, l: st.l };
@@ -122,7 +122,7 @@ export function useStory() {
     snaps[si] = m;
     const next = { ...save, si, snaps: snaps.slice(0, si + 1) };
     setSave(next);
-    store(next);
+    store(key, next);
     setSt(begin(si, m));
   };
 
@@ -242,7 +242,7 @@ export function useStory() {
     const seen = { ...save.seen, [sc.id]: [...new Set([...(save.seen[sc.id] ?? []), e.id])] };
     const nextSave = { ...save, seen };
     setSave(nextSave);
-    store(nextSave);
+    store(key, nextSave);
     show("end", run(e.now, c2), { l, m });
   };
 

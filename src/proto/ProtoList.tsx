@@ -13,6 +13,9 @@ export function ProtoList() {
         <a className="pg-btn" href="#/ch1">
           1장 (2D, 세 장면)
         </a>
+        <a className="pg-btn" href="#/stage1">
+          1-1 그림책 무대(3D)
+        </a>
         <a className="pg-btn ghost" href="#/proto2d">
           2D 시안
         </a>

@@ -14,6 +14,7 @@ const Gate3D = lazy(() => import("@/proto/Gate3D"));
 const LookStage = lazy(() => import("@/proto/look/LookStage"));
 const LookPano = lazy(() => import("@/proto/look/LookPano"));
 const LookWalk = lazy(() => import("@/proto/look/LookWalk"));
+const Stage1 = lazy(() => import("@/stage/Stage1"));
 
 const HOME = { title: "하루와 사라진 이름", Page: RaiseDot };
 const PAGES: Record<string, { title: string; Page: ComponentType }> = {
@@ -24,6 +25,7 @@ const PAGES: Record<string, { title: string; Page: ComponentType }> = {
   // 새 이야기 시안. 첫 화면에서는 연결하지 않는다
   "/proto": { title: "새 이야기 시안", Page: ProtoList },
   "/ch1": { title: "하루와 사라진 이름 · 1장", Page: Story },
+  "/stage1": { title: "하루와 사라진 이름 · 1-1 그림책 무대", Page: Stage1 },
   "/proto2d": { title: "새 이야기 시안 · 2D", Page: Gate2D },
   "/proto3d": { title: "새 이야기 시안 · 3D", Page: Gate3D },
   "/look1": { title: "3D 시안 · 그림책 무대", Page: LookStage },

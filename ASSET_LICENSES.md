@@ -15,6 +15,8 @@
 | `body_dot_*.webp`, `minseo_*.webp`, `haru_{hurt,relieved,wary}.webp` | 전신 인물 | 자르기, 배경 투명 처리, 일부 좌우 뒤집기 |
 | `poster_firefly.jpg` | 3주차 축제 포스터 | 크기 줄이기 |
 | `poster_pencil.jpg` | 3주차 포스터 아래의 연필 밑그림 | `poster_firefly.jpg`를 코드로 연필선처럼 바꿈 |
+| `bg_gate_depth.png` | 1-1 그림책 무대와 3D 시안의 교문 원근 | `bg_gate.jpg`를 기준으로 직접 만든 깊이 지도. 원본과 같은 이용 조건 |
+| `pano_gate_tmp.jpg` | 3D 시안의 360° 방 | `bg_gate.jpg`를 가공한 임시 합성. 원본과 같은 이용 조건 |
 
 `bg_gate.jpg`와 `sol_{cold,smile}.webp`는 새 이야기 시안(1-1 교문)의 배경과 솔이다. 같은 방법으로 만들었고 크기 줄이기, 자르기, 배경 투명 처리를 했다.
 
