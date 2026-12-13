@@ -6,7 +6,12 @@
 
 1-2 결말 c의 미술 준비실(`bg_artroom.jpg`)과 f의 하루네 집(`bg_home.jpg`)은 Codex의 이미지 생성 기능으로 만들었다. 이 게임의 2D판과 그림책 무대에서 쓰며 OpenAI 이용약관의 생성 결과물 조건을 따른다.
 
-두 배경을 제외한 `public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
+1-2 지팡이 장면의 `public/haru/cut/` 그림 12장도 Codex의 이미지 생성 기능으로 만들었다. 초록 배경을 지우고 크기를 줄였으며 OpenAI 이용약관의 생성 결과물 조건을 따른다.
+
+- 얼굴과 인물 8장 — `haru_face_{startle,hesitate,fear,resolve}.webp`, `haru_back.webp`, `sol_cling.webp`, `jiwoo_face.webp`, `pair_wall.webp`
+- 복도와 손의 근접 화면 4장 — `cut_{sleeve,floor,corner,hands}.webp`
+
+위 두 배경과 `cut/`을 제외한 `public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
 
 | 파일 | 쓰는 곳 | 생성 뒤 손본 것 |
 |---|---|---|

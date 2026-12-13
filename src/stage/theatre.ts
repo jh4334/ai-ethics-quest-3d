@@ -1,12 +1,12 @@
+import { createFilm } from "./film";
 import * as T from "three";
 import { clamp01, ease, pinSpots } from "@/proto/look/kit";
-import { caneShot, spots, type Direction } from "./direction";
+import { spots, type Direction } from "./direction";
 import { scenery, gateSet, sheetSet, release } from "./scenery";
 import { players } from "./puppets";
 import { hallSet } from "./hall";
 import { paperSet } from "./paperSet";
 import { classroom, closingChair } from "./classroom";
-import { passMs } from "./cane";
 
 // 한 묶음의 삼각형으로 빗방울 수와 폭을 함께 바꾼다.
 function shower(scene: T.Group) {
@@ -86,7 +86,7 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
           book.rotation.set(-fall * 0.54, 0, 0.35 - fall * 0.56);
           rain?.(t, cue.rain);
         }
-        hall?.(cue, dt, still, p, ease.inOut(together), approach, sweep);
+        hall?.(cue, p, ease.inOut(together));
         room?.(cue, p, blend);
         closing?.(cue, dt, still);
         props(cue, dt, still);
@@ -119,17 +119,25 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
   const wash = new T.Color(0xb9d4fb),
     paper = new T.Color(0xfff9ef);
   let started = false;
-  let since = performance.now(),
-    approach = 0,
-    sweep = 0;
+  let film = initial.id === "1-2" ? createFilm(redraw) : undefined;
+  let since = performance.now();
   function apply(next: Direction) {
-    if (cue.moment !== next.moment) since = performance.now();
+    if (cue.id !== next.id) {
+      film?.dispose();
+      film = next.id === "1-2" ? createFilm(redraw) : undefined;
+    }
+    if (next.moment !== cue.moment) since = performance.now();
+    if (!!next.cut !== !!cue.cut && !motion.matches)
+      root.animate([{ filter: "brightness(.14)" }, { filter: "brightness(1)" }], {
+        duration: 300,
+        easing: "ease-out",
+      });
     if (cue.bg !== next.bg) {
       set.dispose();
       set = install(next);
       started = false;
     }
-    actors.update(next, cue);
+    if (!next.cut) actors.update(next, cue);
     cue = next;
     if (!cue.exit) departure = 0;
     if (!cue.leaveTogether) together = 0;
@@ -179,21 +187,20 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
         if (still) curtain = 0;
       }
     } else curtain = still ? 0 : clamp01(curtain - dt * 2.85);
+    if (cue.cut && film) {
+      if (film.draw(renderer, cue.cut, cue.view, camera.aspect, Math.max(0, now - since), still))
+        return;
+      // 그림이 늦으면 직전에 준비한 무대를 그대로 둔다.
+      renderer.render(scene, camera);
+      return;
+    }
     curtains(ease.inOut(curtain));
     const { shot, exit, focus } = cue;
-    const [x, y, h, w] = still && cue.moment ? caneShot : shot;
-    const age = Math.max(0, (now - since) / 1000);
-    const follow = !still && cue.moment === "drop" ? ease.inOut(clamp01(age / 3.6)) : 0;
-    const creep = !still && cue.moment === "pick" ? clamp01(age / 20) : 0;
-    const base = Math.max(h, w / camera.aspect);
-    const height = base * (1 - follow * 0.115 - creep * 0.07);
+    const [x, y, h, w] = shot;
+    const height = Math.max(h, w / camera.aspect);
     // 화면이 넓어져도 단서가 무대 틀 바깥으로 밀리지 않도록 양옆의 여백을 맞춘다.
     const limit = Math.max(0, 5.08 - height * camera.aspect * 0.5);
-    target.set(
-      T.MathUtils.clamp(x - follow * 0.2, -limit, limit),
-      y - follow * 0.29,
-      height / (2 * Math.tan(Math.PI / 10)),
-    );
+    target.set(T.MathUtils.clamp(x, -limit, limit), y, height / (2 * Math.tan(Math.PI / 10)));
     pos.lerp(target, started ? blend : 1);
     started = true;
     camera.position.copy(pos);
@@ -207,43 +214,19 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
     const progress = ease.inOut(departure);
     const dark =
       exit?.action === "shut" ? progress * 0.81 : exit?.action === "chair" ? progress * 0.51 : 0;
-    // 보건실의 긴장은 솔이 기운과 무관하다. 인물 종이는 배경보다 밝게 둔다.
-    approach =
-      !cue.moment || still
-        ? cue.threat
-        : T.MathUtils.lerp(approach, cue.threat, 1 - Math.exp(-dt * 1.65));
-    if (cue.moment !== "record")
-      sweep = cue.sweep && !still ? ease.inOut(clamp01((age * 1000) / passMs)) : 0;
-    const chill = cue.moment ? approach * 0.25 : cue.cold ? 1 : (3 - cue.energy) * 0.29;
+    const chill = cue.cold ? 1 : (3 - cue.energy) * 0.29;
     lamp.target.position.x = T.MathUtils.lerp(lamp.target.position.x, cue.light, blend);
     lamp.target.position.y = 1.6;
     lamp.position.x = T.MathUtils.lerp(lamp.position.x, cue.light - 1.8, blend);
     lamp.color.lerp(tint.copy(warm).lerp(cold, chill), blend);
-    lamp.intensity = 52 * (1 - dark - approach * 0.1);
+    lamp.intensity = 52 * (1 - dark);
     sky.intensity = 1.84 - dark * 1.56;
     light.copy(paper).lerp(wash, chill);
     tint
       .copy(light)
-      .multiplyScalar(
-        (1 - 0.032 * cue.rain) *
-          (cue.moment ? 1 - approach * 0.1 : focus ? 0.83 : 1) *
-          (1 - dark * 0.92),
-      );
+      .multiplyScalar((1 - 0.032 * cue.rain) * (focus ? 0.83 : 1) * (1 - dark * 0.92));
     set.paper.color.lerp(tint, blend);
-    actors.draw(
-      cue,
-      t,
-      dt,
-      still,
-      blend,
-      progress,
-      light,
-      dark,
-      ease.inOut(together),
-      approach,
-      sweep,
-      age,
-    );
+    actors.draw(cue, t, dt, still, blend, progress, light, dark, ease.inOut(together));
     set.draw(cue, t, dt, still, blend, progress);
     renderer.render(scene, camera);
     // 실제 마지막 프레임이 그려진 뒤 한 번만 다음 카드나 흐름도로 넘어간다.
@@ -264,6 +247,7 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
       cancelAnimationFrame(raf);
       observer.disconnect();
       motion.removeEventListener("change", redraw);
+      film?.dispose();
       actors.clear();
       set.dispose();
       release(scene);

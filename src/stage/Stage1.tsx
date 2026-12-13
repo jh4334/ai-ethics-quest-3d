@@ -51,11 +51,12 @@ export default function Stage1() {
   const [quiet, setQuiet] = useState(isMuted);
   const ms = useCaneTime(failed ? undefined : caneMoment(st));
   const cue = useMemo(() => direct(g, finishing, ms), [st, finishing, ms]);
-  const { moment, threat, corner, badge } = cue;
+  const { moment, threat, cut } = cue;
+  const corner = moment === "caught" || moment === "pass" || moment === "name" || moment === "away";
   const log = moment === "record";
-  const sound = failed || !moment ? null : corner ? (badge ? 0 : "cut") : threat;
-  const heartbeat = !!threat && moment !== "near" && !corner;
-  const scan = corner && badge === "caught";
+  const sound = failed || !moment ? null : corner ? (cut?.[1] === "dot" ? "cut" : 0) : threat;
+  const heartbeat = !!threat && moment !== "near" && moment !== "question" && !corner;
+  const scan = cut?.[1] === "caught";
   const scanned = useRef(false);
   useLayoutEffect(() => {
     const resume = () => hallSound(document.hidden ? null : sound, heartbeat);
@@ -127,9 +128,10 @@ export default function Stage1() {
       data-phase={st.phase}
       data-scene={sc?.id ?? "end"}
       data-threat={threat}
+      data-cut={cut?.[1]}
     >
       <div
-        className="pg s1"
+        className={cut ? "pg s1 s1-film" : "pg s1"}
         ref={root}
         data-testid="story"
         data-phase={st.phase}
