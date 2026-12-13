@@ -6,7 +6,7 @@ import { doors } from "./layout";
 export function soundtrack() {
   const ac = new AudioContext();
   const master = ac.createGain();
-  master.gain.value = 0.48;
+  master.gain.value = 1.44;
   master.connect(ac.destination);
   const buffer = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
   const data = buffer.getChannelData(0);
@@ -120,7 +120,7 @@ export function soundtrack() {
   return {
     play,
     mute(quiet: boolean) {
-      master.gain.setTargetAtTime(quiet ? 0 : 0.48, ac.currentTime, 0.022);
+      master.gain.setTargetAtTime(quiet ? 0 : 1.44, ac.currentTime, 0.022);
     },
     pause(hidden: boolean) {
       if (hidden) void ac.suspend();
