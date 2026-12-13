@@ -160,6 +160,19 @@
 .s1-line.who-화면 b {
   color: #345c89;
 }
+.s1-dot-log > span {
+  font:
+    600 0.95em/1.5 ui-monospace,
+    "Malgun Gothic",
+    monospace;
+  letter-spacing: 0.025em;
+}
+.s1-dot-log .st-aside {
+  display: block;
+  color: #834021;
+  font: 1.35em/1.18 var(--hand);
+  letter-spacing: normal;
+}
 .s1-line span {
   align-self: start;
 }

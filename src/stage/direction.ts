@@ -1,6 +1,8 @@
 import { shadowAt, boardAt, dotArrived } from "@/story/paper";
 import type { Fig, Line } from "@/story/types";
 import type { Story } from "@/story/useStory";
+import { caneMoment, threatAt, silenceMs } from "./cane";
+import { passRecord } from "@/story/ch1";
 
 export const STAGE_KEY = "haru-stage1-v1";
 
@@ -22,6 +24,7 @@ export const spots: Record<string, Point> = {
 
 const wide: Shot = [0, 2.24, 6.9, 11.65];
 const stage: Shot = [0, 2.12, 4.65, 7.95];
+export const caneShot: Shot = [0.1, 1.86, 4.03, 7.52];
 const close: Record<string, Shot> = {
   tag: [-0.65, 1.065, 1.45, 2.45],
   bag: [0.82, 1.36, 1.45, 2.52],
@@ -109,6 +112,7 @@ const hallTalk: Record<string, Shot> = {
 export function direct(
   { st, sc, c, line }: Pick<Story, "st" | "sc" | "c" | "line">,
   finishing = false,
+  ms = 0,
 ) {
   const { phase, idx, l, clue, bg, round } = st;
   const id = sc?.id ?? "end";
@@ -118,7 +122,9 @@ export function direct(
   const opening = phase === "intro" && idx === 0;
   const looking = phase === "look" || phase === "clue";
   const speaker = phase === "pick" ? sc?.play : line?.who;
-  const cold = speaker === "화면";
+  const moment = caneMoment(st);
+  const threat = threatAt(moment, ms);
+  const cold = speaker === "화면" && moment !== "record";
   const ending = l.end ? finales[id]?.[l.end] : undefined;
   const atDoor = bg === "bg_nurse.jpg";
   const patrol = hall && l.path === "hall" && l.stop === 0 && !atDoor;
@@ -130,14 +136,14 @@ export function direct(
     ending && (finishing || phase === "card" || idx >= exitAt(ending, cast, st.lines))
       ? ending
       : undefined;
-  const firstReply = l.picks.at(-2);
   const action = l.picks.at(-1);
-  const hasBridge = action === "leave" ? firstReply !== "hide" : firstReply === "hide";
-  const cane =
-    hall && atDoor && round === 1
-      ? phase === "reply" && idx >= Number(hasBridge)
-        ? action
-        : "drop"
+  const cane = moment && (phase !== "reply" || moment === "pause" ? "drop" : action);
+  const corner = moment === "caught" || moment === "pass";
+  const badge =
+    (corner && ms >= silenceMs) || (moment === "record" && action === "give")
+      ? st.lines.at(-1) === passRecord
+        ? "pass"
+        : "caught"
       : undefined;
   const carry =
     hall && !ending && !atDoor && l.picks.includes("carry") && bg === "bg_backstairs.jpg";
@@ -160,7 +166,9 @@ export function direct(
     } else if (!looking && phase !== "decide")
       shot = gateTalk[speaker ?? ""] ?? [0.42, 1.75, 3.65, 6];
   } else if (hall) {
-    if (cane) shot = [0, 1.69, 3.73, 6.52];
+    if (moment === "drop") shot = [0, 1.86, 4.04, 6.96];
+    else if (moment === "near" && idx === 2) shot = [0.93, 1.69, 3.55, 5.6];
+    else if (moment) shot = caneShot;
     else if (atDoor || speaker === "솔") shot = hallTalk[speaker ?? ""] ?? [0, 1.99, 4.15, 7.05];
   } else if (!looking && phase !== "decide") {
     if (speaker === "서준") shot = [-1.04, 1.85, 3.5, 5.44];
@@ -208,6 +216,13 @@ export function direct(
           : null,
     carry,
     cane,
+    pickupSpeed: cane === "give" ? 0.86 : 1.4,
+    moment,
+    threat,
+    badge,
+    corner,
+    sweep: moment === "sweep" || moment === "leave",
+    smile: cast.some((f) => f.src === "jiwoo_smile.webp"),
     energy: hall ? l.energy : 3,
     eyes: room ? l.looked.length : 0,
     rain: gate ? l.looked.length : 0,

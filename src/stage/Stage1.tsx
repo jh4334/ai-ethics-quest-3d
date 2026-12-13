@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { isMuted, setMuted, unlock } from "@/haru/raise/sound";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { hallSound, isMuted, setMuted, unlock } from "@/haru/raise/sound";
 import {
   Card,
   Chart,
@@ -13,11 +13,26 @@ import {
 } from "@/story/Story";
 import { useStory } from "@/story/useStory";
 import { direct, STAGE_KEY } from "./direction";
+import { caneMoment, cueTimes, type Moment } from "./cane";
 import { buildStage } from "./theatre";
 import "./stage1.css";
 
+// 그림을 다시 그릴 때만 깨운다. 다음 줄로 가면 이전 예약은 모두 버린다.
+function useCaneTime(moment: Moment) {
+  const [clock, setClock] = useState({ moment, ms: 0 });
+  useLayoutEffect(() => {
+    setClock((previous) => (previous.ms ? { moment, ms: 0 } : previous));
+    if (!moment) return;
+    const timers = cueTimes(moment).map((ms) =>
+      window.setTimeout(() => setClock({ moment, ms }), ms),
+    );
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [moment]);
+  return clock.moment === moment ? clock.ms : 0;
+}
+
 export default function Stage1() {
-  const g = useStory(STAGE_KEY);
+  const g = useStory(STAGE_KEY, (st) => !!caneMoment(st));
   const { st, sc, line } = g;
   const root = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
@@ -34,6 +49,23 @@ export default function Stage1() {
     } else g.next();
   };
   const [quiet, setQuiet] = useState(isMuted);
+  const ms = useCaneTime(failed ? undefined : caneMoment(st));
+  const cue = useMemo(() => direct(g, finishing, ms), [st, finishing, ms]);
+  const { moment, threat, corner, badge } = cue;
+  const log = moment === "record";
+  const sound = failed || !moment ? null : corner ? (badge ? 0 : "cut") : threat;
+  const heartbeat = !!threat && moment !== "near" && !corner;
+  const scan = corner && badge === "caught";
+  const scanned = useRef(false);
+  useLayoutEffect(() => {
+    const resume = () => hallSound(document.hidden ? null : sound, heartbeat);
+    hallSound(document.hidden ? null : sound, heartbeat, scan && !scanned.current);
+    scanned.current = scan;
+    if (sound === null) return;
+    document.addEventListener("visibilitychange", resume);
+    return () => document.removeEventListener("visibilitychange", resume);
+  }, [sound, heartbeat, scan, quiet]);
+  useLayoutEffect(() => () => hallSound(null), []);
 
   useLayoutEffect(() => {
     if (failed) return;
@@ -41,7 +73,7 @@ export default function Stage1() {
     const lost = () => setFailed(true);
     surface.addEventListener("webglcontextlost", lost);
     try {
-      theatre.current = buildStage(surface, scene.current!, direct(g));
+      theatre.current = buildStage(surface, scene.current!, cue);
       if (!theatre.current) lost();
     } catch {
       lost();
@@ -55,7 +87,7 @@ export default function Stage1() {
 
   useLayoutEffect(() => {
     theatre.current?.update(
-      direct(g, finishing),
+      cue,
       finishing
         ? () => {
             g.next();
@@ -64,7 +96,7 @@ export default function Stage1() {
           }
         : undefined,
     );
-  }, [st, finishing]);
+  }, [cue]);
 
   useLayoutEffect(() => {
     const main = root.current;
@@ -80,7 +112,7 @@ export default function Stage1() {
 
   if (failed)
     return (
-      <main className="pg pg-list s1" data-testid="stage1" data-phase={st.phase}>
+      <main className="pg pg-list s1" data-testid="stage1" data-phase={st.phase} data-threat={0}>
         <p role="alert">이 기기에서는 3D 무대를 열 수 없어요. 같은 이야기를 2D로 볼 수 있어요.</p>
         <a className="pg-btn" href="#/ch1">
           2D로 1장 보기
@@ -90,7 +122,12 @@ export default function Stage1() {
   const looking = st.phase === "look" || st.phase === "clue";
   const record = st.phase === "card" || st.phase === "chart";
   return (
-    <div data-testid="stage1" data-phase={st.phase} data-scene={sc?.id ?? "end"}>
+    <div
+      data-testid="stage1"
+      data-phase={st.phase}
+      data-scene={sc?.id ?? "end"}
+      data-threat={threat}
+    >
       <div
         className="pg s1"
         ref={root}
@@ -147,12 +184,12 @@ export default function Stage1() {
         <div className="s1-desk" aria-live="polite">
           {line && (
             <button
-              className={`s1-line who-${line.who}`}
+              className={`s1-line who-${line.who}${log ? " s1-dot-log" : ""}`}
               data-testid="cap"
               onClick={advance}
               disabled={finishing}
             >
-              <b>{line.who || sc?.when || "1장의 끝"}</b>
+              <b>{log ? "도트의 기록" : line.who || sc?.when || "1장의 끝"}</b>
               <span>
                 {line.say}
                 {line.aside && <span className="st-aside">{line.aside}</span>}

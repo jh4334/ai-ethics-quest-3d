@@ -3,10 +3,56 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CH1 } from "@/story/ch1";
 import { newLocal, newMem, run } from "@/story/types";
-import { CH1_KEY, useStory } from "@/story/useStory";
+import { answer, begin, CH1_KEY, useStory } from "@/story/useStory";
+import { caneMoment, threatAt } from "./cane";
 import { direct, exitAt, finales, spots, STAGE_KEY } from "./direction";
 
 describe("1장 그림책 무대", () => {
+  it("지팡이를 고르는 동안만 단계가 올라가고 3에서 기다린다", () => {
+    const st = { ...begin(1, newMem()), phase: "pick" as const, round: 1 };
+    expect([0, 6499, 6500, 12999, 13000, 600000].map((ms) => threatAt(caneMoment(st), ms))).toEqual(
+      [1, 1, 2, 2, 3, 3],
+    );
+    for (const other of [{ si: 0 }, { si: 2 }, { round: 0 }, { phase: "decide" as const }])
+      expect(threatAt(caneMoment({ ...st, ...other }), 60000)).toBe(0);
+    expect([0, 1, 2].map((idx) => threatAt(caneMoment({ ...st, phase: "ask", idx }), 0))).toEqual([
+      0, 1, 1,
+    ]);
+  });
+
+  it.each([
+    ["give", "b", "본 것: 지우, 외부인 2명. 판단: 외부인 기록과 일치.", "지팡이를 주워 준 일."],
+    ["give", "a", "본 것: 지우, 하루, 솔이. 판단: 임시 이름표 확인. 통과.", "솔이의 열."],
+    ["tell", "b", "본 것: 지우 1명. 판단: 이상 없음.", "벽에 붙은 두 아이."],
+    ["leave", "b", "본 것: 지우 1명. 판단: 이상 없음.", "문 뒤의 두 아이."],
+  ])("%s, 교문 %s의 마지막 줄은 도트의 기록이고 긴장이 풀린다", (id, end, say, unseen) => {
+    const sc = CH1[1]!;
+    const opt = sc.rounds[1]!.opts.find((o) => o.id === id)!;
+    for (const first of ["yes", "hide"]) {
+      const start = begin(1, { ...newMem(), ends: { "1-1": end } });
+      start.l.picks.push(first);
+      const lines = run(opt.reply, start);
+      const c = answer(start, opt);
+      const st = {
+        ...start,
+        ...c,
+        bg: sc.talkBg!,
+        phase: "reply" as const,
+        round: 1,
+        lines,
+        idx: lines.length - 1,
+      };
+      expect(lines.at(-1)).toEqual({ who: "화면", say, aside: "보지 못한 것: " + unseen });
+      const cue = direct({ st, sc, c, line: lines.at(-1) });
+      expect(cue.moment).toBe("record");
+      expect(cue.threat).toBe(0);
+      expect(cue.cold).toBe(false);
+      if (id === "give") {
+        st.idx = lines.findIndex((l) => l.who === "지우") + 1;
+        expect(caneMoment(st)).toBe(end === "a" ? "pass" : "caught");
+      }
+    }
+  });
   it("세 장면의 결말 18개에 빠짐없이 다른 동작이 있다", () => {
     expect(Object.keys(finales)).toEqual(CH1.map((sc) => sc.id));
     for (const sc of CH1) {
