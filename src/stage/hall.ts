@@ -1,5 +1,4 @@
 import * as T from "three";
-import { clamp01, ease } from "@/proto/look/kit";
 import type { Direction } from "./direction";
 import { blocks } from "./scenery";
 
@@ -52,43 +51,22 @@ export function hallSet(scene: T.Group) {
     block(blanket, white, 0.02, 1, 0.025, j * 0.24, 0, 0.04);
     block(blanket, white, 1.18, 0.02, 0.025, 0, j * 0.22, 0.04);
   }
-  let previous: Direction["cane"],
-    age = 0;
-  return (cue: Direction, dt: number, still: boolean, progress: number, together: number) => {
-    if (previous !== cue.cane) {
-      previous = cue.cane;
-      age = 0;
-    }
-    age = still ? 1 : clamp01(age + dt * 1.4);
-    const a = ease.inOut(age);
+
+  return (cue: Direction, progress: number, together: number) => {
     const smile = cue.cast.some((f) => f.src === "jiwoo_smile.webp");
     const action = cue.exit?.action;
     cane.visible = cue.showJiwoo && (action !== "escort" || progress < 0.85);
-    const held =
-      cue.cane === "drop"
-        ? 1 - a
-        : cue.cane === "tell" || cue.cane === "leave"
-          ? ease.inOut(clamp01((age - 0.4) / 0.6))
-          : cue.cane === "give"
-            ? a
-            : 1;
-    const x = (smile ? 1.41 : 1.23) + (action === "escort" ? progress * 1.6 : 0);
-    const y = smile ? 0.933 : 0.94;
     cane.position.set(
-      T.MathUtils.lerp(0.43, x, held),
-      T.MathUtils.lerp(0.54, y, held) + (cue.cane === "give" ? 0.42 * Math.sin(a * Math.PI) : 0),
+      (smile ? 1.41 : 1.23) + (action === "escort" ? progress * 1.6 : 0),
+      smile ? 0.933 : 0.94,
       -0.32,
     );
-    cane.rotation.z = T.MathUtils.lerp(-Math.PI / 2, smile ? -0.31 : -0.58, held);
-    door.visible = cue.cane === "leave" || action === "hide" || action === "open";
+    cane.rotation.z = smile ? -0.31 : -0.58;
+    door.visible = action === "hide" || action === "open";
     door.position.set(
-      cue.cane === "leave"
-        ? -4.58 + a * 2.78
-        : action === "open"
-          ? -0.84 - progress * 2.38
-          : -2.71 + progress * 1.74,
+      action === "open" ? -0.84 - progress * 2.38 : -2.71 + progress * 1.74,
       1.96,
-      cue.cane === "leave" ? -0.24 : -1.22,
+      -1.22,
     );
     blanket.visible = action === "shelter";
     blanket.position.set(-0.12 - together * 5.5, -0.13 + progress * 1.16, -0.22);

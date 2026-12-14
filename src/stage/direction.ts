@@ -1,3 +1,4 @@
+import { caneMoment, cutAt, threatAt, recordView } from "./cane";
 import { shadowAt, boardAt, dotArrived } from "@/story/paper";
 import type { Fig, Line } from "@/story/types";
 import type { Story } from "@/story/useStory";
@@ -109,6 +110,7 @@ const hallTalk: Record<string, Shot> = {
 export function direct(
   { st, sc, c, line }: Pick<Story, "st" | "sc" | "c" | "line">,
   finishing = false,
+  ms = 0,
 ) {
   const { phase, idx, l, clue, bg, round } = st;
   const id = sc?.id ?? "end";
@@ -118,7 +120,8 @@ export function direct(
   const opening = phase === "intro" && idx === 0;
   const looking = phase === "look" || phase === "clue";
   const speaker = phase === "pick" ? sc?.play : line?.who;
-  const cold = speaker === "화면";
+  const moment = caneMoment(st);
+  const cold = speaker === "화면" && !moment;
   const ending = l.end ? finales[id]?.[l.end] : undefined;
   const atDoor = bg === "bg_nurse.jpg";
   const patrol = hall && l.path === "hall" && l.stop === 0 && !atDoor;
@@ -129,15 +132,6 @@ export function direct(
   const exit =
     ending && (finishing || phase === "card" || idx >= exitAt(ending, cast, st.lines))
       ? ending
-      : undefined;
-  const firstReply = l.picks.at(-2);
-  const action = l.picks.at(-1);
-  const hasBridge = action === "leave" ? firstReply !== "hide" : firstReply === "hide";
-  const cane =
-    hall && atDoor && round === 1
-      ? phase === "reply" && idx >= Number(hasBridge)
-        ? action
-        : "drop"
       : undefined;
   const carry =
     hall && !ending && !atDoor && l.picks.includes("carry") && bg === "bg_backstairs.jpg";
@@ -160,8 +154,7 @@ export function direct(
     } else if (!looking && phase !== "decide")
       shot = gateTalk[speaker ?? ""] ?? [0.42, 1.75, 3.65, 6];
   } else if (hall) {
-    if (cane) shot = [0, 1.69, 3.73, 6.52];
-    else if (atDoor || speaker === "솔") shot = hallTalk[speaker ?? ""] ?? [0, 1.99, 4.15, 7.05];
+    if (atDoor || speaker === "솔") shot = hallTalk[speaker ?? ""] ?? [0, 1.99, 4.15, 7.05];
   } else if (!looking && phase !== "decide") {
     if (speaker === "서준") shot = [-1.04, 1.85, 3.5, 5.44];
     else if (speaker === "민서") shot = [0.92, 1.79, 3.55, 5.4];
@@ -207,7 +200,10 @@ export function direct(
           ? "door"
           : null,
     carry,
-    cane,
+    moment,
+    cut: cutAt(moment, ms),
+    threat: threatAt(moment, ms),
+    view: recordView(st),
     energy: hall ? l.energy : 3,
     eyes: room ? l.looked.length : 0,
     rain: gate ? l.looked.length : 0,

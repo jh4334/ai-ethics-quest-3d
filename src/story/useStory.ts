@@ -202,7 +202,7 @@ function resume(save: Save): St {
 }
 
 /** 장면 시작과 결말 선택을 저장한다. 다시 하기는 그 장면의 첫 기억으로 돌아간다. */
-export function useStory(key = CH1_KEY) {
+export function useStory(key = CH1_KEY, quietLine?: (st: St) => boolean) {
   const [save, setSave] = useState<Save>(() => load(key));
   const [st, setSt] = useState<St>(() => resume(save));
   const sc: Scene | undefined = CH1[st.si];
@@ -240,7 +240,7 @@ export function useStory(key = CH1_KEY) {
   };
 
   const next = () => {
-    sfx("click");
+    if (!quietLine?.(st)) sfx("click");
     if (st.idx < st.lines.length - 1) {
       const idx = st.idx + 1;
       return put({ idx, ...(st.phase === "finale" ? { bg: finaleBg(idx) } : {}) });
@@ -304,7 +304,7 @@ export function useStory(key = CH1_KEY) {
   };
 
   const pick = (o: Opt) => {
-    sfx("choose");
+    if (!quietLine?.(st)) sfx("choose");
     const { m, l } = answer(c, o);
     // 행동을 고른 경우에는 버튼 문구를 대사처럼 읽지 않는다.
     const spoken: Line[] = o.sayer === "" ? [] : [{ who: o.sayer ?? "도트", say: o.say }];

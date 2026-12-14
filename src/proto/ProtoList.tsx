@@ -10,6 +10,9 @@ export function ProtoList() {
         방식만 다릅니다. 5분쯤 걸립니다.
       </p>
       <div className="pg-row">
+        <a className="pg-btn" href="#/dot1">
+          1장 도트가 된 하루
+        </a>
         <a className="pg-btn" href="#/ch1">
           1장 (2D, 세 장면)
         </a>

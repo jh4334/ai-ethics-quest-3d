@@ -160,6 +160,19 @@
 .s1-line.who-화면 b {
   color: #345c89;
 }
+.s1-dot-log > span {
+  font:
+    600 0.95em/1.5 ui-monospace,
+    "Malgun Gothic",
+    monospace;
+  letter-spacing: 0.025em;
+}
+.s1-dot-log .st-aside {
+  display: block;
+  color: #834021;
+  font: 1.35em/1.18 var(--hand);
+  letter-spacing: normal;
+}
 .s1-line span {
   align-self: start;
 }
@@ -466,4 +479,122 @@
     #151b3333 55%,
     #151b337d 100%
   );
+}
+
+/* 지팡이 대목에서는 같은 캔버스 위로 머리줄과 자막만 얹는다. */
+.s1-film .s1-scene,
+.s1-film .s1-desk {
+  position: absolute;
+  inset: 0;
+  max-height: none;
+}
+.s1-film .s1-head {
+  position: relative;
+  z-index: 8;
+  background: linear-gradient(#0b142ae6, #0b142abf 72%, transparent);
+  border: 0;
+  padding-bottom: 16px;
+  pointer-events: none;
+}
+.s1-film .s1-head :is(button, a) {
+  pointer-events: auto;
+}
+.s1-film .s1-desk {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  align-items: end;
+}
+.s1-film .s1-line {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 5vw clamp(12px, 3vh, 36px);
+  gap: 5px;
+  text-align: center;
+  border-radius: 0;
+  background: linear-gradient(#091123c9, #060c1cf7);
+  box-shadow: none;
+  color: white;
+  font-size: clamp(1.28rem, 1.95vw, 1.8rem);
+  text-shadow: 0 2px 4px #02091c;
+}
+.s1-film .s1-line::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 10vh;
+  background: linear-gradient(transparent, #091123c9);
+}
+.s1-film .s1-line::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+}
+.s1-film .s1-line:focus-visible {
+  outline: none;
+}
+.s1-film .s1-line:focus-visible em {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--pencil);
+}
+.s1-film .s1-line b {
+  color: #ffdc93;
+  font-size: 1.42rem;
+}
+.s1-film .s1-line > span {
+  align-self: center;
+  text-wrap: balance;
+}
+.s1-film .s1-line em {
+  align-self: center;
+  color: #d3dff4;
+}
+.s1-film .s1-dot-log b {
+  color: #bfe6ff;
+}
+.s1-film .s1-dot-log .st-aside {
+  color: #ffe0a8;
+  font-family: "Nanum Pen Script", "Gungsuh", cursive;
+  margin-top: 6px;
+}
+.s1-film .pg-choices {
+  margin: 0 clamp(18px, 5vw, 90px) clamp(20px, 5vh, 70px) auto;
+  width: min(46%, 30rem);
+  grid-template-columns: 1fr;
+  grid-auto-rows: 1fr;
+  gap: 12px;
+}
+.s1-film .pg-opt {
+  background: linear-gradient(100deg, #0b1930ed, #11213acd);
+  border: 1px solid #e5efffa8;
+  box-shadow: 0 3px 12px #07112538;
+  color: white;
+  min-height: clamp(54px, 8.6vh, 78px);
+  padding: 10px 20px;
+  font-size: clamp(1.25rem, 1.65vw, 1.55rem);
+  line-height: 1.4;
+  border-radius: 4px;
+  text-align: center;
+}
+.s1-film .pg-opt:enabled:is(:hover, :focus-visible) {
+  background: #213859;
+  outline: 3px solid #ffdd8d;
+  outline-offset: 2px;
+  border-color: white;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 800px) {
+  .s1-film .pg-choices {
+    width: min(92%, 30rem);
+    margin: 0 auto 3.5dvh;
+    gap: 10px;
+  }
+  .s1-film .pg-opt {
+    padding: 8px 12px;
+    min-height: 54px;
+  }
 }

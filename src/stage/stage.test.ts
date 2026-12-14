@@ -3,10 +3,142 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CH1 } from "@/story/ch1";
 import { newLocal, newMem, run } from "@/story/types";
-import { CH1_KEY, useStory } from "@/story/useStory";
+import { answer, begin, CH1_KEY, useStory } from "@/story/useStory";
+import { caneMoment, cueTimes, cutAt, threatAt, type Moment } from "./cane";
 import { direct, exitAt, finales, spots, STAGE_KEY } from "./direction";
 
 describe("1장 그림책 무대", () => {
+  it("지팡이 대목에만 시간 순서대로 컷을 바꾸고 각 줄의 마지막 그림에서 기다린다", () => {
+    const timing = {
+      drop: [
+        [0, "shoulder"],
+        [1300, "floor"],
+      ],
+      near: [
+        [0, "corner"],
+        [2400, "startle"],
+      ],
+      question: [[0, "jiwoo"]],
+      pick: [
+        [0, "hesitate"],
+        [6500, "sleeve"],
+        [9000, "approach"],
+        [13000, "shadow"],
+        [16000, "fear"],
+      ],
+      pause: [[0, "resolve"]],
+      give: [[0, "hands"]],
+      caught: [
+        [0, "dot"],
+        [1000, "caught"],
+      ],
+      pass: [
+        [0, "dot"],
+        [1000, "badge"],
+      ],
+      name: [[0, "badge"]],
+      away: [[0, "away"]],
+      tell: [[0, "resolve"]],
+      lift: [[0, "lift"]],
+      sweep: [
+        [0, "jiwoo"],
+        [1200, "wall"],
+        [3200, "wall"],
+      ],
+      leave: [
+        [0, "door"],
+        [3200, "door"],
+      ],
+      doorAndFound: [
+        [0, "door"],
+        [3200, "found"],
+      ],
+      found: [[0, "found"]],
+      comfort: [[0, "jiwoo"]],
+      record: [[0, "record"]],
+    } as const satisfies Record<NonNullable<Moment>, readonly (readonly [number, string])[]>;
+    for (const moment of Object.keys(timing) as (keyof typeof timing)[]) {
+      const row = timing[moment];
+      expect(cueTimes(moment)).toEqual(row.slice(1).map(([t]) => t));
+      for (const [i, [t, key]] of row.entries()) {
+        if (i) expect(cutAt(moment, t - 1)?.[1]).toBe(row[i - 1]![1]);
+        expect(cutAt(moment, t)?.[1]).toBe(key);
+      }
+      expect(cutAt(moment, 3600000)?.[1]).toBe(row.at(-1)![1]);
+    }
+    const st = { ...begin(1, newMem()), round: 1, phase: "ask" as const };
+    for (const other of [
+      { si: 0 },
+      { si: 2 },
+      { round: 0 },
+      { round: 2 },
+      { phase: "stop" as const },
+      { phase: "decide" as const },
+    ]) {
+      const moment = caneMoment({ ...st, ...other });
+      expect(cutAt(moment, 0)).toBeUndefined();
+      expect(cueTimes(moment)).toEqual([]);
+    }
+  });
+  it("지팡이를 고르는 동안만 단계가 올라가고 3에서 기다린다", () => {
+    const st = { ...begin(1, newMem()), phase: "pick" as const, round: 1 };
+    expect([0, 6499, 6500, 12999, 13000, 600000].map((ms) => threatAt(caneMoment(st), ms))).toEqual(
+      [1, 1, 2, 2, 3, 3],
+    );
+    for (const other of [{ si: 0 }, { si: 2 }, { round: 0 }, { phase: "decide" as const }])
+      expect(threatAt(caneMoment({ ...st, ...other }), 60000)).toBe(0);
+    expect([0, 1, 2].map((idx) => threatAt(caneMoment({ ...st, phase: "ask", idx }), 0))).toEqual([
+      0, 1, 1,
+    ]);
+  });
+
+  it.each([
+    ["give", "b", "본 것: 지우, 외부인 2명. 판단: 외부인 기록과 일치.", "지팡이를 주워 준 일."],
+    ["give", "a", "본 것: 지우, 하루, 솔이. 판단: 임시 이름표 확인. 통과.", "솔이의 열."],
+    ["tell", "b", "본 것: 지우 1명. 판단: 이상 없음.", "벽에 붙은 두 아이."],
+    ["leave", "b", "본 것: 지우 1명. 판단: 이상 없음.", "문 뒤의 두 아이."],
+  ])("%s, 교문 %s의 마지막 줄은 도트의 기록이고 긴장이 풀린다", (id, end, say, unseen) => {
+    const sc = CH1[1]!;
+    const opt = sc.rounds[1]!.opts.find((o) => o.id === id)!;
+    for (const first of ["yes", "hide"]) {
+      const start = begin(1, { ...newMem(), ends: { "1-1": end } });
+      start.l.picks.push(first);
+      const lines = run(opt.reply, start);
+      const c = answer(start, opt);
+      const st = {
+        ...start,
+        ...c,
+        bg: sc.talkBg!,
+        phase: "reply" as const,
+        round: 1,
+        lines,
+        idx: lines.length - 1,
+      };
+      expect(lines.at(-1)).toEqual({ who: "화면", say, aside: "보지 못한 것: " + unseen });
+      const cue = direct({ st, sc, c, line: lines.at(-1) });
+      const moments = lines.map((_, idx) => caneMoment({ ...st, idx }));
+      const bridge = first === "hide" ? ["pause"] : [];
+      const reply =
+        id === "leave"
+          ? first === "hide"
+            ? ["doorAndFound", "comfort"]
+            : ["leave", "found", "comfort"]
+          : id === "tell"
+            ? [...bridge, "tell", "lift", "sweep"]
+            : end === "a"
+              ? [...bridge, "give", "pass", "name", "away"]
+              : [...bridge, "give", "caught"];
+      expect(moments).toEqual([...reply, "record"]);
+      expect(cue.view).toBe(id === "give" ? (end === "a" ? "pass" : "caught") : "alone");
+      expect(cue.moment).toBe("record");
+      expect(cue.threat).toBe(0);
+      expect(cue.cold).toBe(false);
+      if (id === "give") {
+        st.idx = lines.findIndex((l) => l.who === "지우") + 1;
+        expect(caneMoment(st)).toBe(end === "a" ? "pass" : "caught");
+      }
+    }
+  });
   it("세 장면의 결말 18개에 빠짐없이 다른 동작이 있다", () => {
     expect(Object.keys(finales)).toEqual(CH1.map((sc) => sc.id));
     for (const sc of CH1) {

@@ -1,3 +1,4 @@
+import { createFilm } from "./film";
 import * as T from "three";
 import { clamp01, ease, pinSpots } from "@/proto/look/kit";
 import { spots, type Direction } from "./direction";
@@ -85,7 +86,7 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
           book.rotation.set(-fall * 0.54, 0, 0.35 - fall * 0.56);
           rain?.(t, cue.rain);
         }
-        hall?.(cue, dt, still, p, ease.inOut(together));
+        hall?.(cue, p, ease.inOut(together));
         room?.(cue, p, blend);
         closing?.(cue, dt, still);
         props(cue, dt, still);
@@ -118,13 +119,25 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
   const wash = new T.Color(0xb9d4fb),
     paper = new T.Color(0xfff9ef);
   let started = false;
+  let film = initial.id === "1-2" ? createFilm(redraw) : undefined;
+  let since = performance.now();
   function apply(next: Direction) {
+    if (cue.id !== next.id) {
+      film?.dispose();
+      film = next.id === "1-2" ? createFilm(redraw) : undefined;
+    }
+    if (next.moment !== cue.moment) since = performance.now();
+    if (!!next.cut !== !!cue.cut && !motion.matches)
+      root.animate([{ filter: "brightness(.14)" }, { filter: "brightness(1)" }], {
+        duration: 300,
+        easing: "ease-out",
+      });
     if (cue.bg !== next.bg) {
       set.dispose();
       set = install(next);
       started = false;
     }
-    actors.update(next, cue);
+    if (!next.cut) actors.update(next, cue);
     cue = next;
     if (!cue.exit) departure = 0;
     if (!cue.leaveTogether) together = 0;
@@ -174,6 +187,13 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
         if (still) curtain = 0;
       }
     } else curtain = still ? 0 : clamp01(curtain - dt * 2.85);
+    if (cue.cut && film) {
+      if (film.draw(renderer, cue.cut, cue.view, camera.aspect, Math.max(0, now - since), still))
+        return;
+      // 그림이 늦으면 직전에 준비한 무대를 그대로 둔다.
+      renderer.render(scene, camera);
+      return;
+    }
     curtains(ease.inOut(curtain));
     const { shot, exit, focus } = cue;
     const [x, y, h, w] = shot;
@@ -227,6 +247,7 @@ export function buildStage(canvas: HTMLCanvasElement, root: HTMLElement, initial
       cancelAnimationFrame(raf);
       observer.disconnect();
       motion.removeEventListener("change", redraw);
+      film?.dispose();
       actors.clear();
       set.dispose();
       release(scene);

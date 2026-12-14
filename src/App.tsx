@@ -15,6 +15,7 @@ const LookStage = lazy(() => import("@/proto/look/LookStage"));
 const LookPano = lazy(() => import("@/proto/look/LookPano"));
 const LookWalk = lazy(() => import("@/proto/look/LookWalk"));
 const Stage1 = lazy(() => import("@/stage/Stage1"));
+const Dot1 = lazy(() => import("@/dot/Dot1"));
 
 const HOME = { title: "하루와 사라진 이름", Page: RaiseDot };
 const PAGES: Record<string, { title: string; Page: ComponentType }> = {
@@ -24,6 +25,7 @@ const PAGES: Record<string, { title: string; Page: ComponentType }> = {
   "/puzzle": { title: "하루와 사라진 이름 · 분실물 표 퍼즐", Page: HaruChapter1 },
   // 새 이야기 시안. 첫 화면에서는 연결하지 않는다
   "/proto": { title: "새 이야기 시안", Page: ProtoList },
+  "/dot1": { title: "하루와 사라진 이름 · 1장 도트가 된 하루", Page: Dot1 },
   "/ch1": { title: "하루와 사라진 이름 · 1장", Page: Story },
   "/stage1": { title: "하루와 사라진 이름 · 1장 그림책 무대(3D)", Page: Stage1 },
   "/proto2d": { title: "새 이야기 시안 · 2D", Page: Gate2D },

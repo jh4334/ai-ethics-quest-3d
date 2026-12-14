@@ -1,0 +1,201 @@
+import { lineAt, lines, cuts, historySteps, type Step } from "./story";
+import { doors } from "./layout";
+
+const order = Object.keys(lines) as Step[];
+
+// 소리가 바뀌는 도중에 줄을 넘겨도 현재 음량에서 이어 간다.
+function hold(param: AudioParam, now: number) {
+  if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
+  else {
+    const value = param.value;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(value, now);
+  }
+}
+
+// 이 장의 소리만 한 묶음으로 다룬다. 음소거와 진행 상태를 기기에 쓰지 않는다.
+export function soundtrack() {
+  const ac = new AudioContext();
+  const master = ac.createGain();
+  master.gain.value = 1.44;
+  master.connect(ac.destination);
+  const buffer = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++)
+    data[i] =
+      (Math.random() - 0.5) * (0.84 + 0.16 * Math.cos(((2 * Math.PI * i) / data.length) * 7));
+  function noise(output: GainNode, hz: number) {
+    const source = ac.createBufferSource(),
+      filter = ac.createBiquadFilter();
+    source.buffer = buffer;
+    source.loop = true;
+    filter.type = "lowpass";
+    filter.frequency.value = hz;
+    source.connect(filter).connect(output);
+    return { source, filter };
+  }
+  const rain = ac.createGain();
+  rain.gain.value = 0;
+  rain.connect(master);
+  const weather = noise(rain, 3800);
+  weather.source.start();
+  // 복도에 들어간 두 줄 사이에서 바퀴가 끊기지 않게 한다.
+  const wheels = ac.createGain(),
+    murmur = ac.createGain();
+  for (const g of [wheels, murmur]) {
+    g.gain.value = 0;
+    g.connect(master);
+  }
+  const motor = ac.createOscillator(),
+    hum = ac.createGain();
+  motor.frequency.value = 107;
+  hum.gain.value = 0.022;
+  motor.connect(hum).connect(wheels);
+  motor.start();
+  // 말소리 없이 서로 다른 높이의 잡음을 겹쳐 먼 곳의 웅성임을 만든다.
+  for (const hz of [154, 305, 470, 720]) {
+    const wheel = hz === 154;
+    const { source, filter } = noise(wheel ? wheels : murmur, hz);
+    filter.type = "bandpass";
+    filter.Q.value = wheel ? 1.6 : 7;
+    source.playbackRate.value = wheel ? 0.73 : 0.66 + hz / 1000;
+    source.start();
+  }
+  let bus = ac.createGain();
+  const pending = new Set<AudioScheduledSourceNode>();
+  function play(step: Step) {
+    const now = ac.currentTime;
+    bus.gain.setTargetAtTime(0, now, 0.012);
+    for (const source of pending) source.stop(now + 0.065);
+    pending.clear();
+    bus = ac.createGain();
+    bus.connect(master);
+    function envelope(
+      source: AudioScheduledSourceNode,
+      g: GainNode,
+      start: number,
+      duration: number,
+      volume: number,
+      rise: number,
+    ) {
+      const time = now + start;
+      g.gain.setValueAtTime(0, time);
+      g.gain.linearRampToValueAtTime(volume, time + rise);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+      g.connect(bus);
+      pending.add(source);
+      source.onended = () => pending.delete(source);
+      source.start(time);
+      source.stop(time + duration);
+    }
+    function note(hz: number, delay = 0, duration = 0.4, volume = 0.055, rise = 0.035, end = hz) {
+      const o = ac.createOscillator(),
+        g = ac.createGain();
+      o.frequency.setValueAtTime(hz, now + delay);
+      o.frequency.exponentialRampToValueAtTime(end, now + delay + duration);
+      o.connect(g);
+      envelope(o, g, delay, duration, volume, rise);
+    }
+    const near = ["rain", "denied", "plead", "again", "cold", "shout", "touch"].includes(step);
+    const index = order.indexOf(step);
+    const indoors = index >= order.indexOf("hall");
+    const dry = index >= order.indexOf("bell");
+    const quiet =
+      step === "steps" ||
+      (index >= order.indexOf("nearer") && index <= order.indexOf("grandmaThought"));
+    const volume = rain.gain,
+      hz = weather.filter.frequency;
+    for (const param of [volume, hz, wheels.gain, murmur.gain]) hold(param, now);
+    const rolling = step === "patrol" || step === "hush";
+    wheels.gain.linearRampToValueAtTime(rolling ? 0.2 : 0, now + (rolling ? 0.48 : 0.13));
+    murmur.gain.linearRampToValueAtTime(
+      step === "patrol" ? 0.185 : 0,
+      now + (step === "hush" ? 2.25 : 0.32),
+    );
+    hz.setTargetAtTime(
+      near ? 4100 : step === "palm" ? 375 : indoors ? 525 : 860,
+      now,
+      step === "palm" ? 0.8 : 0.17,
+    );
+    if (step === "palm") {
+      volume.linearRampToValueAtTime(0.017, now + 2.48);
+      volume.linearRampToValueAtTime(0, now + 2.5);
+      note(225, 0, 0.245, 0.124, 0.02, 65);
+      note(222, 0.08, 3.25, 0.063, 2.15, 330);
+      note(330, 0.15, 3.2, 0.036, 2.1, 495);
+    } else if (step === "dark") {
+      volume.setValueAtTime(0, now);
+      note(62, 0, 1.65, 0.072, 0.45);
+      note(123, 0.61, 0.92, 0.08, 0.093, 155);
+    } else if (dry) {
+      volume.setValueAtTime(0, now);
+    } else if (indoors) {
+      volume.linearRampToValueAtTime(quiet ? 0.001 : 0.017, now + 0.53);
+    } else {
+      const target =
+        step === "me"
+          ? 0.004
+          : step === "crowd"
+            ? 0.146
+            : step === "choose"
+              ? 0.124
+              : near
+                ? 0.091
+                : 0.068;
+      volume.linearRampToValueAtTime(target, now + (step === "choose" ? 18 : 0.46));
+    }
+    const { who } = lineAt(step);
+    if (step === "cane") {
+      // 짧은 나무 울림과 접촉음을 한 번에 낸다.
+      const hit = ac.createGain();
+      envelope(noise(hit, 2950).source, hit, 0, 0.11, 0.165, 0.005);
+      note(506, 0, 0.19, 0.033, 0.008, 410);
+      note(1122, 0, 0.12, 0.019, 0.006);
+    } else if (step === "tell") {
+      note(392, 0, 0.6, 0.022, 0.08);
+      note(587, 0.13, 0.65, 0.025, 0.07);
+    } else if (step === "bell") {
+      for (const [i, pitch] of [523, 659, 587, 392].entries()) {
+        note(pitch, i * 0.49, 2.4, 0.031, 0.045);
+        note(pitch * 2.01, i * 0.49, 1.32, 0.011, 0.031);
+        note(pitch * 2.76, i * 0.49, 0.75, 0.006, 0.024);
+      }
+    } else if (historySteps.some((id) => id === step)) {
+      note(758, 0, 0.22, 0.017, 0.027);
+    } else if (who === "방송") {
+      note(523, 0, 0.62, 0.034, 0.055);
+      note(784, 0.24, 0.71, 0.03, 0.06);
+    } else if (who === "화면") {
+      note(728);
+      note(934, 0.115, 0.28, 0.032);
+    } else if (who === "도트") {
+      note(440, 0, 0.55);
+      note(659, 0.15, 0.58);
+      note(880, 0.165, 0.41, 0.016);
+    }
+    function slide(opening: boolean, delay: number) {
+      const g = ac.createGain(),
+        metal = noise(g, 500);
+      metal.filter.type = "bandpass";
+      metal.filter.frequency.linearRampToValueAtTime(opening ? 1130 : 245, now + delay + 1.06);
+      envelope(metal.source, g, delay, 1.32, 0.23, 0.59);
+      note(opening ? 202 : 148, delay + 1.06, 0.25, 0.069, 0.02, 73);
+    }
+    const mode = doors[cuts[step][0][1]];
+    if (mode) slide(mode !== "close", step === "sister" ? 0.7 : 0);
+    if (mode === "both") slide(false, 3.7);
+  }
+  return {
+    play,
+    mute(quiet: boolean) {
+      master.gain.setTargetAtTime(quiet ? 0 : 1.44, ac.currentTime, 0.022);
+    },
+    pause(hidden: boolean) {
+      if (hidden) void ac.suspend();
+      else void ac.resume();
+    },
+    dispose() {
+      void ac.close();
+    },
+  };
+}
