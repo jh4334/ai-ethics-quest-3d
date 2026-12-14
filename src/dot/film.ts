@@ -1,6 +1,7 @@
 import { pupils, type Art, type Picture } from "./art";
+import { screen, message } from "./screens";
 import { placement, doors } from "./layout";
-import type { Cut } from "./story";
+import { temperature, type Cut } from "./story";
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (v: number) => {
@@ -22,10 +23,17 @@ export function draw(
     M = W / 2,
     tall = W <= 1000;
   const t = reduced ? 0 : ms / 1000;
-  const progress = (duration: number, start = 0) => (reduced ? 1 : ease((t - start) / duration));
+  // 움직임이 끝나면 자막을 읽는 동안 같은 그림을 계속 그리지 않는다.
+  let moving = false;
+  function progress(duration: number, start = 0) {
+    if (reduced) return 1;
+    if (t < start + duration) moving = true;
+    return ease((t - start) / duration);
+  }
   const choice = cut.startsWith("choose");
   const x = choice && !tall ? W * 0.25 : M;
   const record = cut.endsWith("Log") || cut === "past";
+  const beyond = cut === "delivery" || cut === "rear" || cut === "three";
   const early = [
     "gate",
     "display",
@@ -37,7 +45,7 @@ export function draw(
     "palm",
     "dark",
   ].includes(cut);
-  const zoom = reduced ? 0 : progress(6);
+  const zoom = () => (reduced ? 0 : progress(6));
   const labels: (() => void)[] = [];
   p.setTransform(height / 1000, 0, 0, height / 1000, 0, 0);
   function fill(color: string | CanvasGradient, alpha = 1) {
@@ -63,7 +71,7 @@ export function draw(
     const im = blur ? art.soft[key]! : art.original[key];
     const h = Math.max(1000, (W * im.height) / im.width) * scale,
       w = (h * im.width) / im.height;
-    const high = record || (tall && key === "out" && scale > 1.3);
+    const high = key === "out" && (record || (tall && scale > 1.3));
     p.drawImage(im, (W - w) * focus, (1000 - h) * (high ? 0.98 : 0.5), w, h);
   }
   function glow(cx: number, cy: number, r: number, color: string) {
@@ -84,7 +92,8 @@ export function draw(
     p.restore();
   }
   function stand(key: Picture, cx: number, foot: number, h: number, focus = 0, opacity = 1) {
-    if (opacity > 0.2) {
+    if (opacity > 0) {
+      p.globalAlpha = opacity;
       if (key === "kids")
         pupils.forEach(([fx], i) =>
           shadow(cx + (fx - 0.5) * h * 1.49, foot - h * i * 0.035, h * 0.118),
@@ -92,7 +101,9 @@ export function draw(
       else if (key === "pair") {
         shadow(cx - 0.135 * h, foot, h * 0.14);
         shadow(cx + 0.14 * h, foot, h * 0.137);
-      } else shadow(cx, foot, h * 0.26);
+      } else if (key === "listen") shadow(cx + h * 0.113, foot, h * 0.21);
+      else shadow(cx, foot, h * 0.26);
+      p.globalAlpha = 1;
     }
     layer(key, cx, foot - h, h, focus, opacity);
   }
@@ -136,6 +147,7 @@ export function draw(
     });
   }
   function drops(heavy = false) {
+    moving = !reduced;
     p.save();
     p.strokeStyle = "#e7f7ff66";
     p.lineWidth = 1.4;
@@ -151,6 +163,7 @@ export function draw(
     p.restore();
   }
   function display() {
+    moving = !reduced;
     fill("#0b2038");
     const h = (cut === "closer" ? 655 : 550) * Math.min(1, W / 570);
     const cy = tall ? 400 : 405;
@@ -158,7 +171,7 @@ export function draw(
     p.save();
     p.shadowBlur = 28;
     p.shadowColor = "#99e8ff";
-    layer(cut === "touch" ? "worried" : "calm", M, cy - h / 2, h);
+    layer("calm", M, cy - h / 2, h);
     p.restore();
     const sheen = p.createLinearGradient(0, 0, W, 620);
     sheen.addColorStop(0, "#dcf6ff4a");
@@ -186,10 +199,12 @@ export function draw(
     const open =
       mode === "close"
         ? 1 - progress(1.2)
-        : mode
-          ? progress(1.45, cut === "sister" ? 0.7 : 0) *
-            (mode === "both" && !reduced ? 1 - progress(1.2, 3.7) : 1)
-          : 0;
+        : cut === "together"
+          ? 1
+          : mode
+            ? progress(1.45, cut === "sister" ? 0.7 : 0) *
+              (mode === "both" && !reduced ? 1 - progress(1.2, 3.7) : 1)
+            : 0;
     // 얼굴을 볼 때는 카메라를 창살에 바짝 댄다. 흐린 창살 두 개가 얼굴 양옆에만 남는다.
     if (near) {
       const half = tall ? 26 : 70;
@@ -220,7 +235,7 @@ export function draw(
       }
       p.globalAlpha = blurred ? 0.5 : 0.12;
       p.drawImage(art.soft.leaf!, edge - w, top, w, h);
-      p.globalAlpha = blurred ? 0 : cut === "empty" || cut === "finish" ? 0.63 : 0.46;
+      p.globalAlpha = blurred ? 0 : cut === "empty" || cut === "listLog" ? 0.63 : 0.46;
       p.drawImage(art.original.leaf, edge - w, top, w, h);
       p.restore();
     }
@@ -381,6 +396,44 @@ export function draw(
     }
   }
 
+  function backDoor() {
+    bg("rear", 0.646, 1.19);
+    if (cut === "delivery") return;
+    const walk = progress(3.5);
+    const h = Math.min(441, W * 0.74) * (1 - 0.26 * walk);
+    const cx = tall ? W * (0.35 + 0.035 * walk) : W * (0.59 + 0.023 * walk);
+    const foot = 838 - walk * 118;
+    if (cut === "three") sixthGrader(cx + h * 0.53, foot - 7, h * 1.12, 1);
+    stand("pair", cx, foot, h, 1);
+  }
+  // 6학년 원화는 발목에서 끝나므로 같은 그림체의 운동화를 발밑에 잇는다.
+  function sixthGrader(cx: number, foot: number, h: number, focus: number) {
+    const unit = h / 594;
+    shadow(cx - unit * 14, foot, unit * 112);
+    p.drawImage(
+      art.original.pair,
+      58,
+      1004,
+      105,
+      76,
+      cx - 74 * unit,
+      foot - 42 * unit,
+      57 * unit,
+      42 * unit,
+    );
+    p.drawImage(
+      art.original.pair,
+      164,
+      1004,
+      105,
+      76,
+      cx - 13 * unit,
+      foot - 42 * unit,
+      57 * unit,
+      42 * unit,
+    );
+    layer("sixth", cx, foot - h, 560 * unit, focus);
+  }
   function outside() {
     const wideShot = [
       "wide",
@@ -392,18 +445,18 @@ export function draw(
       "empty",
       "chooseWide",
       "through",
-      "alone",
+      "together",
+      "turn",
       "leave",
       "watch",
       "teacher",
-      "finish",
     ].includes(cut);
     const breath = cut === "chooseWide" ? 0.016 * (1 - Math.cos(t * 0.92)) : 0;
     const depth = tall && wideShot ? (choice ? 1.98 : 1.48) : 1.04;
     bg(
       "out",
       0.5,
-      record ? 1.66 : depth + breath + (cut === "watch" ? 0.15 * zoom : 0),
+      record ? 1.66 : depth + breath + (cut === "watch" ? 0.15 * zoom() : 0),
       !record && !wideShot,
     );
     if (cut === "chooseWide") {
@@ -415,7 +468,7 @@ export function draw(
     switch (cut) {
       case "eyes":
       case "empty":
-      case "finish":
+      case "listLog":
         break;
       case "wide":
       case "everyone":
@@ -460,10 +513,7 @@ export function draw(
         break;
       case "temperature":
       case "wet":
-        close("sol", cut === "wet" ? 1 : progress(1.08), "37.8");
-        break;
-      case "fever":
-        close("sol", 0, "38.9");
+        close("sol", cut === "wet" ? 1 : progress(1.08), temperature);
         break;
       case "pass":
         close("sol", 0, "98%");
@@ -477,36 +527,32 @@ export function draw(
         close("adult", 0, cut === "kim" ? "김 아무개" : "");
         break;
       case "watch": {
-        const h = (1 + zoom * 0.27) * Math.min(1530, W * 1.84);
-        layer("man", M, 35 - zoom * 36, h);
+        const h = (1 + zoom() * 0.27) * Math.min(1530, W * 1.84);
+        layer("man", M, 35 - zoom() * 36, h);
         break;
       }
+      case "turn":
       case "leave": {
         const away = reduced ? 0.53 : progress(3.7);
+        const together = cut === "turn";
+        if (together) stand("pair", W * 0.244, 803, Math.min(635, W * 0.73));
         stand(
           "manBack",
-          M + W * 0.19 * away,
+          W * (together ? 0.72 : 0.5) + W * 0.12 * away,
           845 - 315 * away,
-          774 - 490 * away,
+          Math.min(774, W * 0.91) * (1 - 0.61 * away),
           0,
           1 - ease((away - 0.62) / 0.38),
         );
         break;
       }
-      case "through":
-      case "alone": {
-        const man = cut === "through",
-          go = reduced ? 0.3 : progress(4, 0.45);
-        const h = 774 * (1 + go * 1.56);
-        const cx = M + (man ? 1 : -1) * W * (man ? 0.98 : 0.08) * go * go;
-        if (man) stand("man", cx, 840 + go * 1120, h);
-        else
-          layer(
-            "haru",
-            cx,
-            218 - go * 120,
-            Math.min(1020, W * 1.83) + go * Math.min(690, W * 0.62),
-          );
+      case "together":
+        stand("pair", M, 809, Math.min(674, W * 1.18));
+        break;
+      case "through": {
+        const go = reduced ? 0.3 : progress(4, 0.45);
+        const h = Math.min(774, W * 1.17) * (1 + go * 1.56);
+        stand("man", M + W * 0.98 * go * go, 840 + go * 1120, h);
         break;
       }
       case "sixth":
@@ -523,46 +569,164 @@ export function draw(
         stand("cling", M - (tall ? 0.097 : 0.19) * h, tall ? 806 : 986, h * 0.61);
         break;
       }
-      case "listLog":
-        stand("cling", M, 716, 405);
-        break;
+
       case "childLog":
-        // 원화가 발목에서 끝나므로 같은 기록 색으로 보이는 두 아이 그림의 운동화를 잇는다.
-        shadow(M - 14, 779, 112);
-        p.drawImage(art.original.pair, 58, 1004, 105, 76, M - 74, 737, 57, 42);
-        p.drawImage(art.original.pair, 164, 1004, 105, 76, M - 13, 737, 57, 42);
-        layer("sixth", M, 185, 560);
+        sixthGrader(M, 779, 594, 0);
         break;
       case "nameLog": {
         stand("man", M, 766, 660);
-        p.fillStyle = "#d1dfeb";
-        p.beginPath();
-        p.ellipse(M + 17, 247, 25, 27, 0, 0, Math.PI * 2);
-        p.fill();
         box(M, 102, 0, 0, "김 아무개");
         break;
       }
-      case "past":
-        silhouette(M - 94, 680, 505);
-        silhouette(M + 70, 747, 312);
-        break;
     }
     if (cut === "chooseWide") p.restore();
-    if (record) {
-      p.globalCompositeOperation = "color";
-      fill("#527da2");
-      p.globalCompositeOperation = "source-over";
-      fill("#214a7266");
-    } else drops(cut === "crowd" || cut === "chooseWide");
+    if (!record) drops(cut === "crowd" || cut === "chooseWide");
     if (!record || cut === "listLog") bars(!record && !wideShot && cut !== "eyes");
+  }
+
+  // 가로로 멀리 떨어진 얼굴과 손은 함께 남긴다. 세로에서는 원화의 위아래 여백만 늘린다.
+  function picture(key: Picture, h: number, cx: number, top: number, focus = 0) {
+    const im = art.original[key];
+    const w = (h * im.width) / im.height;
+    const left = Math.max(W - w, Math.min(0, cx - w / 2));
+    top = Math.max(Math.min(0, 1000 - h), Math.min(Math.max(0, 1000 - h), top));
+    const edge = art.edges[key];
+    if (edge && h < 1000) {
+      if (top > 0) p.drawImage(edge, 0, 0, 384, 192, left, 0, w, top + 1);
+      if (top + h < 1000) p.drawImage(edge, 0, 192, 384, 192, left, top + h - 1, w, 1001 - top - h);
+    }
+    layer(key, left + w / 2, top, h, focus);
+    if (h < 1000) {
+      const g = p.createLinearGradient(0, 0, 0, 1000);
+      g.addColorStop(0, "#1023439e");
+      g.addColorStop(top / 1000, "#10234300");
+      g.addColorStop((top + h) / 1000, "#10234300");
+      g.addColorStop(1, "#102343ce");
+      fill(g);
+    }
+    return { left, top, w, h };
+  }
+  function jiwooAndPair() {
+    // 16:9 원화 왼쪽 아래의 바구니를 피하고, 선택지 위에도 바닥이 보이도록 잡는다.
+    const hallH = Math.max(1000, W * 0.98) * (choice && tall ? 1.42 : 1.05);
+    const hallW = (hallH * art.original.hallway.width) / art.original.hallway.height;
+    const floorY = choice && tall ? 368 : 580;
+    p.drawImage(
+      art.original.hallway,
+      Math.max(W - hallW, W * (choice && !tall ? 0.28 : 0.5) - hallW * 0.68),
+      Math.min(0, Math.max(1000 - hallH, floorY - hallH * 0.51)),
+      hallW,
+      hallH,
+    );
+    const available = choice && !tall ? W * 0.51 : W;
+    const size = Math.min(668, available * 0.728);
+    const foot = choice && tall ? 468 : tall ? 742 : 826;
+    const bright = cut === "send";
+    const shift = cut === "guide" ? progress(2.2) : 0;
+    const jx = available * ((tall || choice ? 0.272 : 0.32) - (tall ? 0.041 : 0.063) * shift);
+    const pairX = available * (tall || choice ? 0.706 : 0.662);
+    stand("listen", jx, foot, size * 0.985);
+    stand("pair", pairX, foot, size);
+    const extra = cut === "unanswered";
+    const mark = foot - size * 1.01;
+    const center = jx + size * 0.084;
+    box(center, mark, size * 0.36, size * 1.02, extra ? "답하지 않음" : "지우", 1, bright);
+    if (extra) box(center, mark - (tall ? 31 : 45), 0, 0, "지우");
+    box(pairX - 0.134 * size, mark, 0.26 * size, size * 1.02, "외부인", 1, bright);
+    box(pairX + 0.141 * size, foot - size * 0.78, 0.265 * size, 0.79 * size, "외부인", 1, bright);
+    if (cut === "memo") {
+      labels.push(() => {
+        const tagW = tall ? 98 : 155;
+        const tagH = tall ? 36 : 58;
+        const l = Math.min(W - tagW - 12, pairX + 0.04 * size);
+        const y = mark - tagH - 8;
+        p.save();
+        p.translate(l, y);
+        p.fillStyle = "#ffedbb";
+        p.beginPath();
+        p.moveTo(0, 0);
+        p.lineTo(tagW, 0);
+        p.lineTo(tagW, tagH - 13);
+        p.lineTo(tagW - 13, tagH);
+        p.lineTo(0, tagH);
+        p.closePath();
+        p.fill();
+        p.fillStyle = "#d9ad5b";
+        p.fillRect(tagW - 13, tagH - 13, 13, 13);
+        p.fillStyle = "#253c54";
+        p.textBaseline = "middle";
+        p.textAlign = "center";
+        p.font = "bold " + (tall ? 16 : 25) + 'px "Malgun Gothic", sans-serif';
+        p.fillText("임시 메모", tagW / 2 - 3, tagH / 2);
+        p.restore();
+      });
+    }
+  }
+  function bed() {
+    const wideH = Math.max((W * 9) / 16, Math.min(1000, W * 0.597));
+    const q = cut === "temp" ? 1 : cut === "bed" ? progress(4.5) : 0;
+    const h = wideH + (Math.max(W * 1.38, 1450) - wideH) * q;
+    const frame = picture(
+      "infirmary",
+      h,
+      (h * 8) / 9 - ((wideH * 16) / 9 - W) * 0.46 * (1 - q),
+      (1 - q) * ((1000 - wideH) * 0.42 + wideH * 0.63) + q * 464 - h * 0.63,
+    );
+    if (cut === "temp")
+      box(frame.left + frame.w * 0.101, frame.top + h * 0.53, h * 0.17, h * 0.177, temperature);
+  }
+  function childInBed() {
+    const choosing = cut === "chooseSecret";
+    const sitting = cut === "sit" || cut === "nervous" || cut === "pause";
+    const key = sitting
+      ? "sit"
+      : cut === "smile"
+        ? "smile"
+        : cut === "blanket" || choosing
+          ? "blanket"
+          : "whisper";
+    const near =
+      cut === "nearer" || cut === "nervous"
+        ? progress(3.3)
+        : ["number", "confide", "pause"].includes(cut)
+          ? 1
+          : 0;
+    const h =
+      Math.max((W * 9) / 16, tall ? Math.min(W * 1.76, 930) : 1000) *
+      (choosing ? (tall ? 0.8 : 1.53) : 1 + 0.104 * near);
+    const cy = choosing && tall ? 274 : 446;
+    const focus = cut === "whisper" || cut === "nearer" ? 0 : cut === "number" ? progress(1.12) : 1;
+    const dx = sitting ? 0.079 : key === "whisper" ? 0.012 : 0;
+    const fy = sitting ? 0.388 : key === "whisper" ? 0.432 : 0.506;
+    picture(key, h, x + (dx * h * 16) / 9, cy - fy * h, focus);
+  }
+  function sittingPupil(alpha: number) {
+    p.save();
+    p.globalAlpha = alpha;
+    p.translate(W * (tall ? 0.46 : 0.585), 754);
+    p.scale(tall ? 2.4 : 3, tall ? 2.4 : 3);
+    p.fillStyle = "#193b59";
+    p.beginPath();
+    p.arc(-12, -79, 16, 0, 2 * Math.PI);
+    p.fill();
+    p.fill(
+      new Path2D(
+        "M-21 -64 Q-4 -68 0 -53 L9 -36 L20 -39 Q30 -39 31 -30 L37 -6 Q49 -3 44 2 L28 2 L19 -24 L12 -23 L13 -3 Q21 2 17 5 L2 5 L-3 -19 Q-28 -11 -30 -26 L-29 -53 Q-29 -61 -21 -64",
+      ),
+    );
+    p.restore();
+  }
+  function nightScreen() {
+    fill("#06152b");
+    glow(M, 410, Math.max(M, 580), "#2251839a");
   }
   fill("#000");
   switch (cut) {
     case "dark":
-      return;
+      return false;
     case "gate": {
-      bg("gate", tall ? 0.478 : 0.5, 1.035 + 0.065 * zoom);
-      const h = Math.min(1110, W * 1.28) * (1 + 0.075 * zoom);
+      bg("gate", tall ? 0.478 : 0.5, 1.035 + 0.065 * zoom());
+      const h = Math.min(1110, W * 1.28) * (1 + 0.075 * zoom());
       const cx = h * 0.155;
       layer("back", cx, 1020 - h, h);
       layer("cling", cx + h * 0.302, 1050 - h * 0.689, h * 0.689, 1);
@@ -594,20 +758,216 @@ export function draw(
     case "roster":
       roster();
       break;
-    case "truck":
-      bg("truck", 0.492, 1.04);
+    case "shoebag":
+      bg("shoebag", 0.5, 1);
+      break;
+    case "past":
+      bg("hallway", 0.68);
+      silhouette(tall ? M : W * 0.6, 780, 522);
+      break;
+    case "delivery":
+    case "rear":
+    case "three":
+      backDoor();
       break;
     case "glass":
-      bg("glass", 0.529, 1.02);
+    case "here":
+      bg("glass", 0.529, 1.02 + (cut === "here" ? 0.36 * zoom() : 0));
       break;
     case "hall":
-      bg("hall", 0.51, 1.15);
+      bg("hall", 0.51, 1.2);
       pair();
+      break;
+    case "patrol": {
+      const move = progress(3.4);
+      bg("corner", 0.42, 1.015 + 0.035 * zoom());
+      const h = Math.min(472, W * 0.685);
+      layer(
+        "silhouette",
+        tall ? W * (0.278 + 0.42 * move) : W * (0.18 + 0.324 * move),
+        799 - h,
+        h,
+        1,
+        0.38,
+      );
+      break;
+    }
+    case "hush":
+      bg("floor", 0.198, 1.01 + 0.118 * zoom());
+      break;
+    case "cane":
+    case "reach":
+    case "hands": {
+      const hands = cut === "hands";
+      const approach = cut === "reach" ? progress(3.6) : 0;
+      const h =
+        Math.max((W * 9) / 16, Math.min(1000, W * (hands ? 1.03 : 0.7))) * (1 + 0.25 * approach);
+      picture(
+        hands ? "hands" : "cane",
+        h,
+        M + h * (hands ? 0.012 : 0.04 + 0.19 * approach),
+        422 - h * (hands ? 0.51 : 0.597),
+      );
+      break;
+    }
+    case "thanks":
+    case "steps":
+    case "protest":
+    case "ask":
+    case "answer":
+    case "refuse": {
+      bg("hall", 0.58, 1.4);
+      const focus =
+        cut === "ask" || cut === "thanks"
+          ? 0
+          : cut === "answer" || cut === "steps"
+            ? progress(1.14)
+            : 1;
+      const h = Math.min(985, W * 1.25);
+      const y = tall ? 409 - h * 0.48 : 1000 - h;
+      layer("jiwoo", M + h * 0.033, y, h, focus);
+      if (y + h < 1000) {
+        const fade = p.createLinearGradient(0, y + h * 0.75, 0, y + h);
+        fade.addColorStop(0, "#14234300");
+        fade.addColorStop(1, "#142343");
+        fill(fade);
+      }
+      break;
+    }
+    case "noticed":
+    case "chooseRecord":
+    case "send":
+    case "guide":
+    case "memo":
+    case "unanswered":
+      jiwooAndPair();
+      break;
+    case "sendLog":
+    case "askLog":
+    case "memoLog":
+    case "certain":
+      bg("hallway", 0.805, 1.42);
+      if (cut === "certain") layer("pair", M, tall ? 123 : 88, Math.min(1140, W * 1.68), 1);
+      else stand("pair", M, 789, Math.min(668, W * 1.16));
+      break;
+    case "later":
+      bg("hallway", 0.808, 1.5);
+      stand("listen", M - 0.061 * Math.min(W, 790), 816, Math.min(759, W * 1.22));
+      break;
+    case "erasedAdult":
+      bg("hall", 0.5, 1.2);
+      stand("manBack", M, 754, Math.min(576, W * 1.1), 0, reduced ? 1 : 1 - progress(3, 0.7));
+      break;
+    case "stairs":
+      bg("stairs", 0.64, 1.22);
+      sittingPupil(reduced ? 1 : 1 - progress(3, 0.7));
+      break;
+    case "eraseLog":
+      nightScreen();
+      break;
+    case "fields":
+    case "unchecked":
+    case "questionField":
+    case "erase":
+    case "search":
+    case "friday":
+    case "reason":
+    case "recommend":
+    case "checked":
+    case "approval":
+    case "nextFriday":
+      nightScreen();
+      screen(p, cut, W, progress);
+      break;
+    case "infirmary":
+    case "bed":
+    case "temp":
+    case "secretLog":
+      bed();
+      break;
+    case "whisper":
+    case "nearer":
+    case "number":
+    case "confide":
+    case "blanket":
+    case "chooseSecret":
+    case "smile":
+    case "sit":
+    case "nervous":
+    case "pause":
+      childInBed();
+      break;
+    case "stops": {
+      // 이쪽을 보는 눈에서 멈춘다. 속삭이던 입은 화면 아래로 보낸다.
+      const h = Math.min(3750, W * 2.73);
+      const eyes = tall ? 516 : 466;
+      picture("whisper", h, M + 0.023 * h, eyes - h * 0.415, 1);
+      const fade = p.createLinearGradient(0, eyes + h * 0.047, 0, eyes + h * 0.098);
+      fade.addColorStop(0, "#16294500");
+      fade.addColorStop(1, "#162945");
+      fill(fade);
+      break;
+    }
+    case "desk": {
+      const h = Math.max(1340, W * 0.814);
+      picture("infirmary", h, M - (0.315 * h * 16) / 9, -108);
+      break;
+    }
+    case "nurse":
+    case "tell": {
+      // 책상에 서 있는 원래 선생님이 한 번 더 보이지 않도록 왼쪽 커튼 쪽을 잡는다.
+      const h = Math.max(1440, W * 1.42);
+      p.drawImage(art.room, 0, 500 - h * 0.44, (h * 16) / 9, h);
+      const telling = cut === "tell";
+      const actorH = Math.min(telling ? 876 : 979, W * (telling ? 1.19 : 1.78));
+      const bottom = tall && telling ? 740 : 1000;
+      layer("nurse", telling ? W * (tall ? 0.618 : 0.72) : M, bottom - actorH, actorH);
+      if (bottom < 1000) {
+        const fade = p.createLinearGradient(0, bottom - 148, 0, bottom);
+        fade.addColorStop(0, "#13244300");
+        fade.addColorStop(1, "#132443");
+        fill(fade);
+      }
+      if (telling) message(p, W, cut, progress(1.12), reduced ? 0.48 : progress(1.85, 0.68));
+      break;
+    }
+    case "heard":
+    case "emptied":
+      nightScreen();
+      message(p, W, cut, 0, 0);
+      break;
+    case "bell":
+    case "summary":
+    case "night":
+    case "end":
+      bg("sunset", 0.503, 1.2);
+      if (cut !== "bell") fill(cut === "night" ? "#051936b3" : "#07162bb5");
+      break;
+    case "grandma":
+    case "hospital": {
+      const h = Math.max((W * 9) / 16, Math.min(1000, W * 0.948));
+      picture(
+        "grandma",
+        h,
+        M - 0.026 * h,
+        (1000 - h) * 0.54,
+        cut === "grandma" ? progress(1.2) : 1,
+      );
+      break;
+    }
+    case "announce":
+      bg("out", 0.5, 1.03);
       break;
     default:
       outside();
   }
-  if (!early) {
+  if (record || cut === "stairs" || cut === "erasedAdult") {
+    p.globalCompositeOperation = "color";
+    fill("#527da2");
+    p.globalCompositeOperation = "source-over";
+    fill("#214a7266");
+  }
+  if (!early && !beyond) {
     const g = p.createRadialGradient(M, 460, Math.min(M * 0.65, 330), M, 490, Math.hypot(M, 520));
     g.addColorStop(0, "#589cdb10");
     g.addColorStop(0.72, "#2b70b635");
@@ -634,4 +994,5 @@ export function draw(
     p.fillRect(0, 0, W, lid);
     p.fillRect(0, 1000 - lid, W, lid);
   }
+  return moving;
 }

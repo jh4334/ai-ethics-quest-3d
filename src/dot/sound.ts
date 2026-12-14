@@ -1,6 +1,17 @@
-import type { Step } from "./story";
-import { lineAt, cuts } from "./story";
+import { lineAt, lines, cuts, historySteps, type Step } from "./story";
 import { doors } from "./layout";
+
+const order = Object.keys(lines) as Step[];
+
+// 소리가 바뀌는 도중에 줄을 넘겨도 현재 음량에서 이어 간다.
+function hold(param: AudioParam, now: number) {
+  if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
+  else {
+    const value = param.value;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(value, now);
+  }
+}
 
 // 이 장의 소리만 한 묶음으로 다룬다. 음소거와 진행 상태를 기기에 쓰지 않는다.
 export function soundtrack() {
@@ -28,6 +39,28 @@ export function soundtrack() {
   rain.connect(master);
   const weather = noise(rain, 3800);
   weather.source.start();
+  // 복도에 들어간 두 줄 사이에서 바퀴가 끊기지 않게 한다.
+  const wheels = ac.createGain(),
+    murmur = ac.createGain();
+  for (const g of [wheels, murmur]) {
+    g.gain.value = 0;
+    g.connect(master);
+  }
+  const motor = ac.createOscillator(),
+    hum = ac.createGain();
+  motor.frequency.value = 107;
+  hum.gain.value = 0.022;
+  motor.connect(hum).connect(wheels);
+  motor.start();
+  // 말소리 없이 서로 다른 높이의 잡음을 겹쳐 먼 곳의 웅성임을 만든다.
+  for (const hz of [154, 305, 470, 720]) {
+    const wheel = hz === 154;
+    const { source, filter } = noise(wheel ? wheels : murmur, hz);
+    filter.type = "bandpass";
+    filter.Q.value = wheel ? 1.6 : 7;
+    source.playbackRate.value = wheel ? 0.73 : 0.66 + hz / 1000;
+    source.start();
+  }
   let bus = ac.createGain();
   const pending = new Set<AudioScheduledSourceNode>();
   function play(step: Step) {
@@ -64,11 +97,23 @@ export function soundtrack() {
       envelope(o, g, delay, duration, volume, rise);
     }
     const near = ["rain", "denied", "plead", "again", "cold", "shout", "touch"].includes(step);
+    const index = order.indexOf(step);
+    const indoors = index >= order.indexOf("hall");
+    const dry = index >= order.indexOf("bell");
+    const quiet =
+      step === "steps" ||
+      (index >= order.indexOf("nearer") && index <= order.indexOf("grandmaThought"));
     const volume = rain.gain,
       hz = weather.filter.frequency;
-    for (const param of [volume, hz]) param.cancelAndHoldAtTime(now);
+    for (const param of [volume, hz, wheels.gain, murmur.gain]) hold(param, now);
+    const rolling = step === "patrol" || step === "hush";
+    wheels.gain.linearRampToValueAtTime(rolling ? 0.2 : 0, now + (rolling ? 0.48 : 0.13));
+    murmur.gain.linearRampToValueAtTime(
+      step === "patrol" ? 0.185 : 0,
+      now + (step === "hush" ? 2.25 : 0.32),
+    );
     hz.setTargetAtTime(
-      near ? 4100 : step === "palm" ? 375 : 860,
+      near ? 4100 : step === "palm" ? 375 : indoors ? 525 : 860,
       now,
       step === "palm" ? 0.8 : 0.17,
     );
@@ -82,6 +127,10 @@ export function soundtrack() {
       volume.setValueAtTime(0, now);
       note(62, 0, 1.65, 0.072, 0.45);
       note(123, 0.61, 0.92, 0.08, 0.093, 155);
+    } else if (dry) {
+      volume.setValueAtTime(0, now);
+    } else if (indoors) {
+      volume.linearRampToValueAtTime(quiet ? 0.001 : 0.017, now + 0.53);
     } else {
       const target =
         step === "me"
@@ -96,11 +145,30 @@ export function soundtrack() {
       volume.linearRampToValueAtTime(target, now + (step === "choose" ? 18 : 0.46));
     }
     const { who } = lineAt(step);
-    if (who === "화면") {
+    if (step === "cane") {
+      // 짧은 나무 울림과 접촉음을 한 번에 낸다.
+      const hit = ac.createGain();
+      envelope(noise(hit, 2950).source, hit, 0, 0.11, 0.165, 0.005);
+      note(506, 0, 0.19, 0.033, 0.008, 410);
+      note(1122, 0, 0.12, 0.019, 0.006);
+    } else if (step === "tell") {
+      note(392, 0, 0.6, 0.022, 0.08);
+      note(587, 0.13, 0.65, 0.025, 0.07);
+    } else if (step === "bell") {
+      for (const [i, pitch] of [523, 659, 587, 392].entries()) {
+        note(pitch, i * 0.49, 2.4, 0.031, 0.045);
+        note(pitch * 2.01, i * 0.49, 1.32, 0.011, 0.031);
+        note(pitch * 2.76, i * 0.49, 0.75, 0.006, 0.024);
+      }
+    } else if (historySteps.some((id) => id === step)) {
+      note(758, 0, 0.22, 0.017, 0.027);
+    } else if (who === "방송") {
+      note(523, 0, 0.62, 0.034, 0.055);
+      note(784, 0.24, 0.71, 0.03, 0.06);
+    } else if (who === "화면") {
       note(728);
       note(934, 0.115, 0.28, 0.032);
-    }
-    if (who === "도트") {
+    } else if (who === "도트") {
       note(440, 0, 0.55);
       note(659, 0.15, 0.58);
       note(880, 0.165, 0.41, 0.016);

@@ -76,9 +76,6 @@
 .dot1 .dot-panel:focus-visible {
   outline: none;
 }
-.dot1 .dot-panel .pg-opt small {
-  display: inline-block;
-}
 .dot1 .dot-panel h2,
 .dot1 .dot-look p {
   background: linear-gradient(90deg, transparent, #061327cf 14% 86%, transparent);
@@ -93,29 +90,14 @@
   margin: 0;
   width: 100%;
 }
-.dot1[data-step="end"] .s1-desk {
-  background: #07132791;
+.dot1 .s1-desk > .pg-choices .pg-opt::after,
+.dot1[data-step="summary"] .dot-ending button::after {
+  content: "";
+  position: fixed;
+  inset: 0;
 }
-.dot1[data-step="end"] .dot-panel {
-  margin: auto;
-  width: min(92%, 34rem);
-}
-.dot1 .dot-panel h1 {
-  font: clamp(2.4rem, 5vw, 4rem)/1.15 var(--hand);
-  color: #ffdc93;
-}
-.dot1 .dot-panel p {
-  font-size: clamp(1.18rem, 2vw, 1.6rem);
-  margin: 12px 0 4vh;
-}
-.dot1 .dot-panel small {
-  color: #ffdc93;
-  margin-left: 8px;
-}
-.dot1 .dot-restart {
-  margin-top: 2vh;
-  text-decoration: underline;
-  text-underline-offset: 5px;
+.dot1 .dot-panel .pg-opt {
+  text-wrap: balance;
 }
 .dot1 .dot-look {
   height: 100%;

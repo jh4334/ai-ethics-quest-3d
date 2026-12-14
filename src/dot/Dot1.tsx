@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isMuted } from "@/haru/raise/sound";
 import { type Art, loadArt } from "./art";
 import { draw } from "./film";
+import { Ending } from "./Ending";
 import { spotAreas } from "./layout";
 import {
   advance,
@@ -9,19 +10,29 @@ import {
   lines,
   lineAt,
   rules,
+  records,
+  secrets,
   spots,
   start,
   type Spot,
-  type Rule,
+  type State,
+  type Step,
+  type Choice,
   type Cut,
 } from "./story";
 import { soundtrack } from "./sound";
 import "@/stage/stage1.css";
 import "./dot.css";
 
+declare global {
+  interface Window {
+    __dot1?: (step: Step, picks?: Partial<Omit<State, "step">>) => void;
+  }
+}
+
 export default function Dot1() {
   const [state, setState] = useState(start);
-  const { step, rule, looked, seen } = state;
+  const { step, looked } = state;
   const [art, setArt] = useState<Art>();
   const [failed, setFailed] = useState(false);
   const [quiet, setQuiet] = useState(isMuted);
@@ -30,11 +41,29 @@ export default function Dot1() {
   const root = useRef<HTMLElement>(null);
   const sound = useRef<ReturnType<typeof soundtrack>>(null);
   const { text, who, missed } = lineAt(step);
-  const next = (choice?: Spot | Rule) => setState(advance(state, choice));
-  const act = step === "touch" || step === "call";
-  const machine = who === "도트" || who === "화면" || !!missed;
-  const ending = step === "end";
-  const options = ending || step === "choose";
+  const next = (choice?: Choice) => setState(advance(state, choice));
+  const act = step === "touch" || step === "call" || step === "claim";
+  const machine = who === "도트" || who === "화면" || who === "방송" || !!missed;
+  const options =
+    step === "choose"
+      ? rules
+      : step === "chooseRecord"
+        ? records
+        : step === "chooseSecret"
+          ? secrets
+          : null;
+
+  useEffect(() => {
+    if (import.meta.env.DEV && window.location.hash === "#/dot1") {
+      window.__dot1 = (target, picks) => {
+        if (Object.hasOwn(lines, target)) setState({ ...start, ...picks, step: target });
+      };
+      return () => {
+        delete window.__dot1;
+      };
+    }
+    return undefined;
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,6 +81,7 @@ export default function Dot1() {
       controller.abort();
       loaded?.dispose();
       sound.current?.dispose();
+      sound.current = null;
     };
   }, []);
 
@@ -66,7 +96,8 @@ export default function Dot1() {
   }
 
   useLayoutEffect(() => {
-    if (!art) return;
+    // 개발 중 화면을 다시 불러올 때 이전에 해제한 그림은 그리지 않는다.
+    if (!art?.room.width) return;
     const main = root.current!,
       surface = canvas.current!,
       p = surface.getContext("2d");
@@ -83,6 +114,7 @@ export default function Dot1() {
     let elapsed = 0,
       last = performance.now(),
       frame = 0,
+      moving = false,
       painted = -Infinity,
       previous: Cut | undefined;
     // 눈을 감은 시간과 소리의 시간을 함께 멈춘다. 줄을 넘기면 이전 예약도 사라진다.
@@ -97,13 +129,13 @@ export default function Dot1() {
       let cue: (typeof row)[number] = row[0];
       for (const entry of row) if (elapsed >= entry[0]) cue = entry;
       const [at, cut] = cue;
-      if (cut !== previous || (!motion.matches && now - painted >= 1000 / 32)) {
+      if (cut !== previous || (moving && now - painted >= 1000 / 32)) {
         main.dataset.cut = cut;
-        draw(p!, art!, cut, elapsed - at, motion.matches);
+        moving = draw(p!, art!, cut, elapsed - at, motion.matches);
         painted = now;
         previous = cut;
       }
-      if (!motion.matches || cue !== row.at(-1) || step === "dark" || step === "palm")
+      if (moving || cue !== row.at(-1) || step === "dark" || step === "palm")
         frame = requestAnimationFrame(tick);
     }
     function refresh() {
@@ -205,32 +237,23 @@ export default function Dot1() {
                     );
                   })}
                 </div>
+              ) : step === "summary" || step === "end" ? (
+                <Ending state={state} next={() => next()} />
               ) : options ? (
                 <div className="dot-panel" tabIndex={-1}>
-                  {ending && rule ? (
-                    <>
-                      <h1>{lines.end.text}</h1>
-                      <p>{rules[rule]}</p>
-                      <h2>다른 규칙이었다면?</h2>
-                    </>
-                  ) : (
-                    <h2>{text}</h2>
-                  )}
+                  <h2>{text}</h2>
                   <div className="pg-choices">
-                    {(Object.keys(rules) as Rule[])
-                      .filter((id) => !ending || id !== rule)
-                      .map((id) => (
-                        <button key={id} className="pg-opt" data-opt={id} onClick={() => next(id)}>
-                          {rules[id]}
-                          {ending && seen.includes(id) && <small>봄</small>}
-                        </button>
-                      ))}
+                    {Object.entries(options).map(([id, label]) => (
+                      <button
+                        key={id}
+                        className="pg-opt"
+                        data-opt={id}
+                        onClick={() => next(id as Choice)}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
-                  {ending && (
-                    <button className="dot-restart" onClick={() => setState(start)}>
-                      처음부터
-                    </button>
-                  )}
                 </div>
               ) : act ? (
                 <div className="pg-choices">
@@ -250,7 +273,7 @@ export default function Dot1() {
                     {text}
                     {missed && <span className="st-aside">보지 못한 것: {missed}</span>}
                   </span>
-                  {step !== "dark" && step !== "palm" && <em>눌러서 계속 ▸</em>}
+                  {step !== "dark" && step !== "palm" && <em aria-hidden="true">▸</em>}
                 </button>
               )}
             </div>

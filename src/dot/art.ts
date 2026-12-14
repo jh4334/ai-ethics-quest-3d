@@ -4,7 +4,7 @@ export const files = {
   gate: "bg_gate.jpg",
   hall: "bg_hall_rain.jpg",
   calm: "dot_calm.jpg",
-  worried: "dot_worried.jpg",
+  silhouette: "body_dot_happy.webp",
   back: "cut/haru_back.webp",
   cling: "cut/sol_cling.webp",
   plead: "cut/haru_rain_plead.webp",
@@ -22,13 +22,32 @@ export const files = {
   palm: "cut/cut_palm.webp",
   out: "cut/cut_gate_out.webp",
   glass: "cut/cut_glass.webp",
-  truck: "cut/cut_truck.webp",
+  shoebag: "cut/cut_shoebag.webp",
+  rear: "bg_cafeteria_back.jpg",
+  hallway: "bg_hallway.jpg",
+  stairs: "bg_backstairs.jpg",
+  corner: "cut/cut_corner.webp",
+  floor: "cut/cut_floor.webp",
+  cane: "cut/cut_cane.webp",
+  hands: "cut/cut_hands.webp",
+  jiwoo: "cut/jiwoo_face.webp",
+  listen: "jiwoo_listen.webp",
+  infirmary: "cut/cut_nurse.webp",
+  whisper: "cut/cut_whisper.webp",
+  blanket: "cut/cut_blanket.webp",
+  smile: "cut/cut_solsmile.webp",
+  sit: "cut/cut_sit.webp",
+  nurse: "cut/nurse.webp",
+  sunset: "ch1_end.jpg",
+  grandma: "cut/cut_grandma.webp",
 };
 export type Picture = keyof typeof files;
 type Source = HTMLImageElement | HTMLCanvasElement;
 export type Art = {
   original: Record<Picture, Source>;
   soft: Partial<Record<Picture, HTMLCanvasElement>>;
+  room: HTMLCanvasElement;
+  edges: Partial<Record<Picture, HTMLCanvasElement>>;
   dispose: () => void;
 };
 
@@ -43,6 +62,23 @@ export const pupils: Oval[] = [
   [0.903, 0.235, 0.043, 0.075],
 ];
 const faces: Partial<Record<Picture, Oval[]>> = {
+  jiwoo: [[0.445, 0.5, 0.237, 0.224]],
+  listen: [[0.621, 0.175, 0.166, 0.091]],
+  infirmary: [
+    [0.107, 0.63, 0.027, 0.045],
+    [0.483, 0.343, 0.026, 0.049],
+    [0.812, 0.228, 0.029, 0.055],
+  ],
+  whisper: [[0.491, 0.445, 0.115, 0.18]],
+  blanket: [[0.496, 0.505, 0.115, 0.176]],
+  smile: [[0.496, 0.505, 0.115, 0.176]],
+  sit: [[0.425, 0.36, 0.093, 0.158]],
+  nurse: [[0.48, 0.26, 0.19, 0.147]],
+  grandma: [
+    [0.323, 0.235, 0.044, 0.076],
+    [0.517, 0.212, 0.047, 0.084],
+    [0.698, 0.431, 0.042, 0.07],
+  ],
   haru: [[0.51, 0.213, 0.275, 0.152]],
   sol: [[0.49, 0.59, 0.33, 0.255]],
   pair: [
@@ -119,6 +155,41 @@ function dot(image: Source) {
   return p.canvas;
 }
 
+// 벽에는 도트의 겉모양만 비친다.
+function shadowOf(image: Source) {
+  const p = surface(image.width, image.height);
+  p.drawImage(image, 0, 0);
+  p.globalCompositeOperation = "source-in";
+  p.fillStyle = "#252b43";
+  p.fillRect(0, 0, image.width, image.height);
+  return p.canvas;
+}
+
+// 세로 화면에서 넓은 원화를 다 담을 때 위아래를 원화의 빛깔로 이어 준다.
+function edgesOf(image: Source) {
+  const p = surface(384, 384);
+  p.filter = "blur(18px)";
+  for (const end of [0, 1]) {
+    p.save();
+    p.beginPath();
+    p.rect(0, end * 192, 384, 192);
+    p.clip();
+    p.drawImage(
+      image,
+      0,
+      end * (image.height - 72),
+      image.width,
+      72,
+      -46,
+      end * 192 - 46,
+      476,
+      284,
+    );
+    p.restore();
+  }
+  return p.canvas;
+}
+
 export async function loadArt(signal: AbortSignal): Promise<Art> {
   const original = {} as Art["original"];
   const soft: Art["soft"] = {};
@@ -128,16 +199,36 @@ export async function loadArt(signal: AbortSignal): Promise<Art> {
       image.src = img(files[key]);
       await image.decode();
       signal.throwIfAborted();
-      original[key] = key === "calm" || key === "worried" ? dot(image) : image;
+      original[key] = key === "calm" ? dot(image) : key === "silhouette" ? shadowOf(image) : image;
       if (faces[key] || key === "gate" || key === "out" || key === "leaf")
         soft[key] = soften(image, faces[key]);
     }),
   );
+  const edges: Art["edges"] = {};
+  for (const key of [
+    "infirmary",
+    "grandma",
+    "cane",
+    "hands",
+    "blanket",
+    "whisper",
+    "sit",
+    "smile",
+  ] as const)
+    edges[key] = edgesOf(original[key]);
+  const room = soften(original.infirmary);
   return {
+    room,
+    edges,
     original,
     soft,
     dispose() {
-      for (const item of [...Object.values(original), ...Object.values(soft)]) {
+      for (const item of [
+        room,
+        ...Object.values(edges),
+        ...Object.values(original),
+        ...Object.values(soft),
+      ]) {
         if (item instanceof HTMLCanvasElement) item.width = item.height = 0;
         else item.removeAttribute("src");
       }

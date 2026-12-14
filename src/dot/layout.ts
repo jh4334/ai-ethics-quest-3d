@@ -41,7 +41,5 @@ export const doors: Partial<Record<Cut, "open" | "close" | "both">> = {
   pass: "open",
   hold: "close",
   teacher: "open",
-  alone: "open",
-  truck: "open",
   empty: "close",
 };

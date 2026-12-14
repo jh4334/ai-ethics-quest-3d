@@ -5,11 +5,16 @@ import { files } from "./art";
 import {
   advance,
   cuts,
+  historySteps,
   lines,
+  records,
   rules,
+  secrets,
   spots,
   start,
+  type RecordPick,
   type Rule,
+  type Secret,
   type Spot,
   type State,
   type Step,
@@ -59,21 +64,68 @@ describe("도트가 된 하루", () => {
       }
     }
   });
-  const choices = Object.keys(rules) as Rule[];
-  it.each(choices)("%s 규칙은 기록과 두 공통 줄을 지나 끝까지 간다", (rule) => {
+  it("누구나 하루라고 말해 보고, 둘러보기 전에 우산을 쓴 어른의 사정을 듣는다", () => {
+    expect(until(start, "look").steps.slice(-7)).toEqual([
+      "glass",
+      "claim",
+      "unverified",
+      "why",
+      "silent",
+      "queue",
+      "visitor",
+    ]);
+  });
+  it("모든 체온 기록이 같다", () => {
+    const values = Object.values(lines).flatMap(({ text }) => text.match(/\d+\.\d+도/g) ?? []);
+    expect(values).toEqual(Array(4).fill("38.4도"));
+  });
+
+  const paths = (Object.keys(rules) as Rule[]).flatMap((rule) =>
+    (Object.keys(records) as RecordPick[]).flatMap((record) =>
+      (Object.keys(secrets) as Secret[]).map((secret) => ({ rule, record, secret })),
+    ),
+  );
+  it("세 선택에서 각각 네 길이 열린다", () => {
+    for (const choices of [rules, records, secrets]) expect(Object.keys(choices)).toHaveLength(4);
+    expect(paths).toHaveLength(64);
+  });
+  it.each(paths)("$rule → $record → $secret 순으로 고른 결과가 끝까지 이어진다", (picks) => {
     const first = until(advance(until(start, "look").state, "sol"), "look").state;
-    const choose = until(advance(first, "past"), "choose").state;
-    expect(advance(choose)).toBe(choose);
-    const { state, steps } = until(advance(choose, rule), "end");
-    expect(steps[0]).toBe(rule);
-    expect(steps.filter((s) => s.endsWith("Log"))).toEqual([rule + "Log"]);
-    expect(steps.slice(-2)).toEqual(["hall", "tomorrow"]);
-    expect(state.rule).toBe(rule);
-    for (const other of choices.filter((s) => s !== rule)) {
-      const replay = advance(state, other);
-      expect(replay.step).toBe(other);
-      expect(until(replay, "end").state.seen).toEqual([rule, other]);
-    }
+    const gate = until(advance(first, "past"), "choose").state;
+    const cane = until(advance(gate, picks.rule), "chooseRecord");
+    const room = until(advance(cane.state, picks.record), "chooseSecret");
+    const ending = until(advance(room.state, picks.secret), "end");
+    for (const state of [gate, cane.state, room.state]) expect(advance(state)).toBe(state);
+    expect(cane.steps[0]).toBe(picks.rule);
+    expect(room.steps[0]).toBe(picks.record);
+    expect(ending.steps[0]).toBe(picks.secret);
+    const path = [...cane.steps, ...room.steps, ...ending.steps];
+    expect(path.filter((s) => s.endsWith("Log"))).toEqual([
+      picks.rule + "Log",
+      picks.record + "Log",
+      "secretLog",
+    ]);
+    const hall = path.indexOf("hall");
+    expect(path.slice(hall, hall + 3)).toEqual(["hall", "tomorrow", "patrol"]);
+    expect(room.steps.includes("erasedAdult")).toBe(
+      picks.rule === "name" && picks.record === "erase",
+    );
+    expect(ending.steps.slice(ending.steps.indexOf("secretLog"))).toEqual([
+      "secretLog",
+      "bell",
+      "grandma",
+      "hospital",
+      "announce",
+      "voice",
+      "summary",
+      "night",
+      ...historySteps.slice(0, -1),
+      "body",
+      "here",
+      "nextFriday",
+    ]);
+    expect(ending.state).toMatchObject(picks);
+    expect(advance(ending.state)).toEqual(start);
   });
   it("사용하는 그림 파일이 모두 있다", () => {
     for (const file of Object.values(files))
