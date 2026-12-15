@@ -1,6 +1,7 @@
 import { lines, records, rules, secrets, type State } from "./story";
 import { lines as lines2, finds, type State as State2 } from "./story2";
 import { lines as lines3, posters, type State as State3 } from "./story3";
+import { calls, labels, lines as lines4, type State as State4 } from "./story4";
 import "./ending.css";
 
 export function Ending({
@@ -9,8 +10,8 @@ export function Ending({
   next,
   onContinue,
 }: {
-  chapter?: 1 | 2 | 3;
-  state: State | State2 | State3;
+  chapter?: 1 | 2 | 3 | 4;
+  state: State | State2 | State3 | State4;
   next: () => void;
   onContinue?: () => void;
 }) {
@@ -36,14 +37,22 @@ export function Ending({
     ...firstRows.filter(
       (row) => chapter === 1 || row.pick || (chapter === 2 && row.label === "문"),
     ),
-    ...(chapter > 1
+    ...(chapter === 2 || chapter === 3 || ("find" in state && state.find)
       ? [{ label: "찾기", options: finds, pick: "find" in state ? state.find : undefined }]
       : []),
-    ...(chapter === 3
+    ...(chapter >= 3
       ? [{ label: "포스터", options: posters, pick: "poster" in state ? state.poster : undefined }]
       : []),
+    ...(chapter === 4
+      ? [
+          { label: "표시", options: labels, pick: "label" in state ? state.label : undefined },
+          { label: "전화", options: calls, pick: "call" in state ? state.call : undefined },
+        ]
+      : []),
   ];
-  const title = { 1: lines.end.text, 2: lines2.end.text, 3: lines3.end.text }[chapter];
+  const title = { 1: lines.end.text, 2: lines2.end.text, 3: lines3.end.text, 4: lines4.end.text }[
+    chapter
+  ];
   const summary = step === "summary";
   return (
     <section className="dot-ending">
@@ -89,13 +98,20 @@ export function Ending({
                 </li>
                 <li>볼 수 있는데 보지 않는 것도 고른 걸까요?</li>
               </ol>
-            ) : (
+            ) : chapter === 3 ? (
               <ol>
                 <li>도트가 서른 장을 섞어 그렸어요. 이 포스터는 누가 그린 그림일까요?</li>
                 <li>
                   "써도 좋아요"라고 했는데 생각하지 못한 방법으로 쓰였다면, 누구에게 뭐라고 말하고
                   싶나요?
                 </li>
+              </ol>
+            ) : (
+              <ol>
+                <li>
+                  할머니가 듣고 싶어 하셔도, 하루가 하지 않은 말을 하루 목소리로 들려 드려도 될까요?
+                </li>
+                <li>아는 사람 목소리로 이상한 말을 들었어요. 무엇부터 확인할까요?</li>
               </ol>
             )}
           </>

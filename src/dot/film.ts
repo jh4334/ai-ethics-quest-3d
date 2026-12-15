@@ -45,7 +45,7 @@ export function frame(
       w = (h * image.width) / image.height;
     p.globalAlpha = alpha;
     p.drawImage(image, cx - w / 2, top, w, h);
-    const opacity = art.chapter === 3 || key === "minseo" || key === "minseoSmile" ? 1 : 0.91;
+    const opacity = art.chapter >= 3 || key === "minseo" || key === "minseoSmile" ? 1 : 0.91;
     function overlay(soft: HTMLCanvasElement | undefined, amount: number) {
       if (soft && amount < 1) {
         p.globalAlpha = alpha * (1 - amount) * opacity;
