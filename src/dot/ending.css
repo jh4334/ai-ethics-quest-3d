@@ -142,6 +142,22 @@
 .dot1 .dot-actions button {
   margin: 0;
 }
-.dot1[data-testid="dot2"] .dot-flow {
+.dot1:is([data-testid="dot2"], [data-testid="dot3"]) .dot-flow {
   grid-auto-rows: auto;
+}
+.dot1[data-testid="dot3"] .dot-flow dt {
+  flex-basis: 3.2em;
+}
+/* 다섯 줄이 되는 3장은 낮은 가로 화면에서도 단추까지 한 번에 보이게 한다. */
+@media (min-width: 701px) and (max-height: 800px) {
+  .dot1[data-testid="dot3"] .dot-ending {
+    padding-block: 1.5rem;
+  }
+  .dot1[data-testid="dot3"] .dot-flow dd {
+    min-height: 3.2em;
+    padding-block: 0.2em;
+  }
+  .dot1[data-testid="dot3"] .dot-actions {
+    margin-top: 2.2vh;
+  }
 }

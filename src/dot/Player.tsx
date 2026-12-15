@@ -9,7 +9,7 @@ import "./dot.css";
 
 // 장마다 달라지는 것은 줄과 컷 표, 선택을 넘기는 방법이다.
 type Props<Cut extends string> = {
-  chapter: 1 | 2;
+  chapter: 1 | 2 | 3;
   step: string;
   row: readonly [readonly [number, Cut], ...(readonly [number, Cut])[]];
   line: { text: string; who?: string; missed?: string; hint?: string };
@@ -77,7 +77,7 @@ export function Player<Cut extends string>({
 
   useLayoutEffect(() => {
     // 개발 중 화면을 다시 불러올 때 이전에 해제한 그림은 그리지 않는다.
-    if (!art?.room.width) return;
+    if (!art || art.disposed) return;
     const main = root.current!,
       surface = canvas.current!,
       p = surface.getContext("2d");

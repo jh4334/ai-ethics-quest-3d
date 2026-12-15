@@ -57,7 +57,22 @@ const chapter2 = {
   notebook: "cut/cut_notebook.webp",
   teacherPlain: "cut/teacher_plain.webp",
 };
-export const files = { ...chapter1, ...chapter2 };
+const chapter3 = {
+  firefly: "cut/cut_firefly.webp",
+  posterMix: "cut/cut_poster_mix.webp",
+  fireflyBack: "cut/cut_firefly_back.webp",
+  artroom: "cut/cut_artroom.webp",
+  drawings: "cut/cut_drawings.webp",
+  choir: "cut/cut_choir.webp",
+  hallScreen: "cut/cut_hall_screen.webp",
+  hallPass: "cut/cut_hall_pass.webp",
+  whaleKid: "cut/cut_whale_kid.webp",
+  jiwooListen: "cut/cut_jiwoo_listen.webp",
+  gateTeacher: "cut/cut_gate_teacher.webp",
+  dadCopy: "cut/cut_dad_copy.webp",
+  copyRead: "cut/cut_copy_read.webp",
+};
+export const files = { ...chapter1, ...chapter2, ...chapter3 };
 const shared = [
   "out",
   "kids",
@@ -71,12 +86,31 @@ const shared = [
   "sunset",
 ] as const;
 export type Picture = keyof typeof files;
+// 어제 저장한 42칸에 쓰는 배경도 포함한다.
+export const chapter3Pictures: readonly Picture[] = [
+  ...(Object.keys(chapter3) as (keyof typeof chapter3)[]),
+  "glassSun",
+  "morning",
+  "emptySeat",
+  "hall3",
+  "minseo",
+  "notebook",
+  "haru",
+  "hallway",
+  "stairs",
+  "rear",
+  "floor",
+  "corner",
+  "sunset",
+];
 type Source = HTMLImageElement | HTMLCanvasElement;
 export type Art = {
   original: Record<Picture, Source>;
   soft: Partial<Record<Picture, HTMLCanvasElement>>;
-  room: HTMLCanvasElement;
-  children: HTMLCanvasElement | undefined;
+  room: HTMLCanvasElement | undefined;
+  others: Partial<Record<Picture, HTMLCanvasElement>>;
+  chapter: 1 | 2 | 3;
+  disposed: boolean;
   edges: Partial<Record<Picture, HTMLCanvasElement>>;
   dispose: () => void;
 };
@@ -91,14 +125,32 @@ export const pupils: Oval[] = [
   [0.79, 0.323, 0.046, 0.077],
   [0.903, 0.235, 0.043, 0.075],
 ];
-// 아침 교문에서는 할머니에게 초점을 맞춰도 양옆의 두 아이는 흐리게 남는다.
-const children: Oval[] = [
-  [0.298, 0.431, 0.046, 0.078],
-  [0.7, 0.278, 0.048, 0.088],
-];
+// 같은 원화에서도 지금 말하는 사람과 옆 사람의 초점을 따로 맞춘다.
+const otherFaces: Partial<Record<Picture, Oval[]>> = {
+  morning: [
+    [0.298, 0.431, 0.046, 0.078],
+    [0.7, 0.278, 0.048, 0.088],
+  ],
+  gateTeacher: [
+    [0.485, 0.411, 0.051, 0.093],
+    [0.741, 0.258, 0.055, 0.098],
+  ],
+  jiwooListen: [[0.541, 0.403, 0.061, 0.15]],
+  copyRead: [[0.378, 0.343, 0.08, 0.143]],
+};
 // 1600×900 원화에서 눈썹 위(315)부터 턱 끝(682)까지 흐림의 안쪽에 둔다.
 const minseo: Oval[] = [[0.485, 0.522, 0.187, 0.287]];
 const faces: Partial<Record<Picture, Oval[]>> = {
+  gateTeacher: [[0.323, 0.39, 0.05, 0.105]],
+  artroom: [[0.507, 0.451, 0.139, 0.274]],
+  hallPass: [
+    [0.178, 0.701, 0.035, 0.077],
+    [0.351, 0.709, 0.044, 0.086],
+  ],
+  whaleKid: [[0.491, 0.304, 0.105, 0.18]],
+  jiwooListen: [[0.39, 0.427, 0.092, 0.172]],
+  dadCopy: [[0.492, 0.291, 0.073, 0.139]],
+  copyRead: [[0.691, 0.515, 0.075, 0.139]],
   morning: [[0.49, 0.211, 0.049, 0.095]],
   teacherPlain: [[0.264, 0.223, 0.199, 0.103]],
   intercom: [[0.274, 0.088, 0.126, 0.259]],
@@ -146,14 +198,14 @@ function surface(w: number, h: number) {
 }
 
 // 한 번만 흐려 두고, 컷 안에서는 원화 위에 이 겹의 농도만 바꾼다.
-function soften(image: Source, ovals?: Oval[]) {
+function soften(image: Source, ovals?: Oval[], portrait = false) {
   const { width: w, height: h } = image;
   const p = surface(w, h);
   if (!ovals) {
     p.filter = "blur(10px)";
     p.drawImage(image, -24, -24, w + 48, h + 48);
   } else {
-    const closeUp = ovals === minseo;
+    const closeUp = portrait || ovals === minseo;
     for (const [x, y, rx, ry] of ovals) {
       const r = rx * w,
         s = ry * h;
@@ -168,7 +220,8 @@ function soften(image: Source, ovals?: Oval[]) {
       p.restore();
     }
     p.globalCompositeOperation = "source-in";
-    p.filter = "blur(" + Math.round(ovals[0]![2] * w * (closeUp ? 0.135 : 0.087)) + "px)";
+    const blur = portrait ? 0.21 : closeUp ? 0.135 : 0.087;
+    p.filter = "blur(" + Math.round(ovals[0]![2] * w * blur) + "px)";
     p.drawImage(image, 0, 0);
     p.filter = "none";
     p.globalCompositeOperation = "destination-in";
@@ -256,10 +309,16 @@ function edgesOf(image: Source, blend: boolean) {
   return p.canvas;
 }
 
-export async function loadArt(signal: AbortSignal, chapter: 1 | 2): Promise<Art> {
+export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Promise<Art> {
   const original = {} as Art["original"];
   const soft: Art["soft"] = {};
-  const keys = chapter === 1 ? Object.keys(chapter1) : [...Object.keys(chapter2), ...shared];
+  const others: Art["others"] = {};
+  const keys =
+    chapter === 1
+      ? Object.keys(chapter1)
+      : chapter === 2
+        ? [...Object.keys(chapter2), ...shared]
+        : chapter3Pictures;
   await Promise.all(
     (keys as Picture[]).map(async (key) => {
       const image = new Image();
@@ -267,11 +326,16 @@ export async function loadArt(signal: AbortSignal, chapter: 1 | 2): Promise<Art>
       await image.decode();
       signal.throwIfAborted();
       original[key] = key === "calm" ? dot(image) : key === "silhouette" ? shadowOf(image) : image;
+      if (chapter === 3 && key === "morning") return;
       if (faces[key] || key === "gate" || key === "out" || key === "leaf")
-        soft[key] = soften(image, faces[key]);
+        soft[key] = soften(image, faces[key], chapter === 3);
+      if (otherFaces[key]) others[key] = soften(image, otherFaces[key], chapter === 3);
     }),
   );
   const edges: Art["edges"] = {};
+  if (chapter === 3)
+    for (const key of Object.keys(chapter3) as (keyof typeof chapter3)[])
+      edges[key] = edgesOf(original[key], true);
   for (const key of [
     "infirmary",
     "grandma",
@@ -293,25 +357,27 @@ export async function loadArt(signal: AbortSignal, chapter: 1 | 2): Promise<Art>
     "lockDoor",
     "notebook",
   ] as const)
-    if (original[key]) edges[key] = edgesOf(original[key], chapter === 2);
-  const softChildren = chapter === 2 ? soften(original.morning, children) : undefined;
-  const room = soften(original.infirmary);
+    if (original[key]) edges[key] = edgesOf(original[key], chapter !== 1);
+  const room = chapter === 3 ? undefined : soften(original.infirmary);
   return {
+    chapter,
+    disposed: false,
     room,
-    children: softChildren,
+    others,
     edges,
     original,
     soft,
-    dispose() {
+    dispose(this: Art) {
+      this.disposed = true;
       for (const item of [
         room,
-        ...(softChildren ? [softChildren] : []),
+        ...Object.values(others),
         ...Object.values(edges),
         ...Object.values(original),
         ...Object.values(soft),
       ]) {
         if (item instanceof HTMLCanvasElement) item.width = item.height = 0;
-        else item.removeAttribute("src");
+        else item?.removeAttribute("src");
       }
     },
   };

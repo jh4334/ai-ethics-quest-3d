@@ -9,6 +9,7 @@ const ease = (v: number) => {
   return a * a * (3 - 2 * a);
 };
 const random = (i: number) => Math.abs(Math.sin(i * 384.32) * 381.25) % 1;
+type Focus = number | readonly [number, number];
 
 // 높이를 기준으로 종이 겹을 놓는다. 네모와 이름표는 창살과 비를 그린 뒤 마지막에 붙인다.
 export function frame(
@@ -17,6 +18,7 @@ export function frame(
   ms: number,
   reduced: boolean,
   record = false,
+  outside = false,
 ) {
   const { width, height } = p.canvas;
   const W = (1000 * width) / height,
@@ -38,21 +40,20 @@ export function frame(
     p.fillRect(0, 0, W, 1000);
     p.globalAlpha = 1;
   }
-  function layer(key: Picture, cx: number, top: number, h: number, focus = 0, alpha = 1) {
+  function layer(key: Picture, cx: number, top: number, h: number, focus: Focus = 0, alpha = 1) {
     const image = art.original[key],
       w = (h * image.width) / image.height;
     p.globalAlpha = alpha;
     p.drawImage(image, cx - w / 2, top, w, h);
-    if (key === "morning" && art.children) {
-      p.globalAlpha = alpha * 0.91;
-      p.drawImage(art.children, cx - w / 2, top, w, h);
+    const opacity = art.chapter === 3 || key === "minseo" || key === "minseoSmile" ? 1 : 0.91;
+    function overlay(soft: HTMLCanvasElement | undefined, amount: number) {
+      if (soft && amount < 1) {
+        p.globalAlpha = alpha * (1 - amount) * opacity;
+        p.drawImage(soft, cx - w / 2, top, w, h);
+      }
     }
-    const soft = art.soft[key];
-    if (soft && focus < 1) {
-      const opacity = key === "minseo" || key === "minseoSmile" ? 1 : 0.91;
-      p.globalAlpha = alpha * (1 - focus) * opacity;
-      p.drawImage(soft, cx - w / 2, top, w, h);
-    }
+    overlay(art.others[key], typeof focus === "number" ? 0 : focus[1]);
+    overlay(art.soft[key], typeof focus === "number" ? focus : focus[0]);
     p.globalAlpha = 1;
     return w;
   }
@@ -152,7 +153,14 @@ export function frame(
     p.restore();
   }
   // 가로로 멀리 떨어진 얼굴과 손은 함께 남긴다. 세로에서는 원화의 위아래 여백만 늘린다.
-  function picture(key: Picture, h: number, cx: number, top: number, focus = 0, natural = false) {
+  function picture(
+    key: Picture,
+    h: number,
+    cx: number,
+    top: number,
+    focus: Focus = 0,
+    natural = false,
+  ) {
     const im = art.original[key];
     const w = (h * im.width) / im.height;
     const left = Math.max(W - w, Math.min(0, cx - w / 2));
@@ -177,6 +185,34 @@ export function frame(
       fill(g);
     }
     return { left, top, w, h };
+  }
+  // 원화에서 볼 위치와 화면에서 그 지점이 올 자리를 따로 정한다.
+  function shot(key: Picture, height: number, fx = 0.5, fy = 0.5, cy = 430, focus: Focus = 0) {
+    const ratio = art.original[key].width / art.original[key].height;
+    const h = Math.max(height, W / ratio);
+    return picture(key, h, M + (0.5 - fx) * h * ratio, cy - fy * h, outside ? 1 : focus, outside);
+  }
+  function notebook(addedLine?: string) {
+    const f = shot("notebook", Math.min(1000, W * 0.99), 0.503, 0.49, 422);
+    p.save();
+    p.font = 0.074 * f.h + 'px "Nanum Pen Script", "Gungsuh", cursive';
+    p.fillStyle = "#273752";
+    p.textBaseline = "alphabetic";
+    p.textAlign = "left";
+    const x = f.left + 0.34 * f.w;
+    const notes = ["금요일 5시,", "창고,", "하루·솔 확인서"];
+    if (addedLine) notes.push(addedLine);
+    for (const [i, line] of notes.entries()) {
+      const y = f.top + (0.35 + 0.126 * i) * f.h;
+      const shown = addedLine ? (i < 3 ? 1 : progress(1.4, 0.2)) : progress(0.68, 0.2 + 0.8 * i);
+      p.save();
+      p.beginPath();
+      p.rect(x - 2, y - f.h * 0.1, f.w * 0.37 * shown, f.h * 0.124);
+      p.clip();
+      p.fillText(line, x, y, f.w * 0.36);
+      p.restore();
+    }
+    p.restore();
   }
   function nightScreen() {
     fill("#06152b");
@@ -230,6 +266,8 @@ export function frame(
     box,
     silhouette,
     picture,
+    shot,
+    notebook,
     nightScreen,
     finish,
   };
@@ -1007,7 +1045,7 @@ export function draw(
     case "tell": {
       // 책상에 서 있는 원래 선생님이 한 번 더 보이지 않도록 왼쪽 커튼 쪽을 잡는다.
       const h = Math.max(1440, W * 1.42);
-      p.drawImage(art.room, 0, 500 - h * 0.44, (h * 16) / 9, h);
+      p.drawImage(art.room!, 0, 500 - h * 0.44, (h * 16) / 9, h);
       const telling = cut === "tell";
       const actorH = Math.min(telling ? 876 : 979, W * (telling ? 1.19 : 1.78));
       const bottom = tall && telling ? 740 : 1000;

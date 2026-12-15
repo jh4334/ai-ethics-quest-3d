@@ -90,7 +90,15 @@ function dot(p: Pen, x: number, y: number, r: number) {
 }
 
 // 윤곽의 기준은 발밑이다. 영상의 크기와 관계없이 이름표는 마지막에 또렷하게 붙인다.
-function pupil(p: Pen, x: number, foot: number, h: number, lift = 0, stride = 0, badge = "") {
+export function pupil(
+  p: Pen,
+  x: number,
+  foot: number,
+  h: number,
+  lift = 0,
+  stride = 0,
+  badge = "",
+) {
   p.save();
   p.translate(x, foot);
   p.scale(h / 100, h / 100);
