@@ -1,4 +1,5 @@
 import { lines as lines2 } from "./story2";
+import { lines as lines4 } from "./story4";
 import { historySteps, lines, type Cut } from "./story";
 
 type Pen = CanvasRenderingContext2D;
@@ -6,7 +7,7 @@ type Pen = CanvasRenderingContext2D;
 // 기록의 테두리와 글은 원화와 별도로 그려, 작은 화면에서도 흐려지지 않는다.
 export function screen(
   p: Pen,
-  cut: Cut | "hallFields" | "storage" | "viewers" | "template",
+  cut: Cut | "hallFields" | "storage" | "viewers" | "template" | "tomorrow",
   W: number,
   progress: (seconds: number, start?: number) => number,
 ) {
@@ -131,10 +132,12 @@ export function screen(
       p.strokeRect(w * 0.42, y + 75, w * 0.52, 50);
     }
   } else {
-    const current = historySteps.findIndex((step) => step === cut);
-    for (const [i, step] of historySteps.entries()) {
+    // 4장에서는 같은 기록 화면에 다음 정리 시각 한 줄만 남는다.
+    const rows = cut === "tomorrow" ? ([cut] as const) : historySteps;
+    const current = rows.findIndex((step) => step === cut);
+    for (const [i, step] of rows.entries()) {
       if (i > current) break;
-      const y = 145 + 99 * i;
+      const y = step === "tomorrow" ? 419 : 145 + 99 * i;
       const active = i === current;
       const recommend = step === "recommend";
       const offset = size * 1.3;
@@ -143,7 +146,7 @@ export function screen(
       p.fillStyle = active ? white : "#7eb2cd98";
       p.fillRect(0, y - 39, 4, 78);
       text(
-        lines[step].text,
+        step === "tomorrow" ? lines4.tomorrow.text : lines[step].text,
         offset,
         y,
         recommend ? white : active ? "#cef7ff" : "#afd3e6",

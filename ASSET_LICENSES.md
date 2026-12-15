@@ -31,6 +31,12 @@
 - 미술실과 그림, 합창 연습 6장 — `cut_{firefly,poster_mix,firefly_back,artroom,drawings,choir}.webp`
 - 복도와 교문, 확인서 7장 — `cut_{hall_screen,hall_pass,whale_kid,jiwoo_listen,gate_teacher,dad_copy,copy_read}.webp`
 
+「도트가 된 하루」 4장 「목소리」(`#/dot4`)의 `public/haru/cut/` 그림 23장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
+
+- 방송실과 학교, 영상 9장 — `cut_{studio,seojun,jiwoo_turn,speaker,lunch_line,button,bags,seojun_sorry,phone_clip}.webp`
+- 스케치북과 복도, 방송실과 교문 7장 — `cut_{kid_draw,run,stop,button_free,gate_leave,jiwoo_think,seojun_worry}.webp`
+- 전화와 저녁 집 7장 — `cut_{grandma_phone,grandma_glad,grandma_puzzle,grandma_wait,teacher_phone,evening_home,drawer}.webp`
+
 위 두 배경과 `cut/`을 제외한 `public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
 
 | 파일                                                                 | 쓰는 곳                                                 | 생성 뒤 손본 것                                                     |

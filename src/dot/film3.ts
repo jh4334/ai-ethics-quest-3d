@@ -9,7 +9,7 @@ const hand = 'px "Nanum Pen Script", "Gungsuh", cursive';
 const type = 'px "Malgun Gothic", sans-serif';
 
 // 인쇄 전 미리보기와 복도 전광판에서 같은 판면을 사용한다.
-function poster(
+export function poster(
   p: Pen,
   art: Art,
   pick: Poster | undefined,
@@ -63,6 +63,20 @@ function poster(
     }
   }
   p.restore();
+}
+
+// 두 복도 원화에서 잰 화면 안쪽 경계를 컷의 확대율에 맞춘다.
+export function hallPanel(f: { left: number; top: number; h: number }, passing: boolean) {
+  const [left, top, right, bottom] = passing
+    ? ([485.5, 125.5, 1113, 508.5] as const)
+    : ([487.5, 129, 1111.5, 510] as const);
+  const scale = f.h / 900;
+  return [
+    f.left + left * scale,
+    f.top + top * scale,
+    (right - left) * scale,
+    (bottom - top) * scale,
+  ] as const;
 }
 
 function mix(p: Pen, art: Art, W: number, amount: number) {
@@ -249,20 +263,7 @@ export function draw3(p: Pen, art: Art, cut: Cut, ms: number, reduced: boolean) 
           0.386,
           close ? 396 : 374,
         );
-    // 두 1600×900 원화에서 각각 잰 화면 안쪽의 상하좌우 경계다.
-    const [left, top, right, bottom] = passing
-      ? ([485.5, 125.5, 1113, 508.5] as const)
-      : ([487.5, 129, 1111.5, 510] as const);
-    const scale = f.h / 900;
-    poster(
-      p,
-      art,
-      pick,
-      f.left + left * scale,
-      f.top + top * scale,
-      (right - left) * scale,
-      (bottom - top) * scale,
-    );
+    poster(p, art, pick, ...hallPanel(f, passing));
   }
 
   function handwriting() {
