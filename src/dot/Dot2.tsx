@@ -3,6 +3,7 @@ import { Player } from "./Player";
 import { Ending } from "./Ending";
 import { draw2 } from "./film2";
 import { rules } from "./story";
+import { remember } from "./story3";
 import {
   yesterday,
   advance,
@@ -54,7 +55,17 @@ export default function Dot2() {
       next={next}
       draw={draw2}
       play={(sound) => sound.play2(step)}
-      ending={() => <Ending state={state} next={next} />}
+      ending={(quiet) => (
+        <Ending
+          chapter={2}
+          state={state}
+          next={next}
+          onContinue={() => {
+            remember(state, quiet);
+            window.location.hash = "#/dot3";
+          }}
+        />
+      )}
     />
   );
 }

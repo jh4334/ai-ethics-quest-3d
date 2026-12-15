@@ -1,5 +1,6 @@
 import { lineAt, lines, cuts, historySteps, type Step } from "./story";
 import { cuts as cuts2, lineAt as lineAt2, type Step as Step2 } from "./story2";
+import { lineAt as lineAt3, type Step as Step3 } from "./story3";
 import { doors } from "./layout";
 
 const order = Object.keys(lines) as Step[];
@@ -64,8 +65,8 @@ export function soundtrack() {
   }
   let bus = ac.createGain();
   const pending = new Set<AudioScheduledSourceNode>();
-  // 두 장 모두 다음 줄에 들어갈 때 앞줄의 예약을 거두고 같은 안내음을 쓴다.
-  function begin() {
+  // 다음 줄에 들어갈 때 앞줄의 예약을 거두고 모든 장에서 같은 안내음을 쓴다.
+  function begin(chapter: 1 | 2 | 3) {
     const now = ac.currentTime;
     bus.gain.setTargetAtTime(0, now, 0.012);
     for (const source of pending) source.stop(now + 0.065);
@@ -81,6 +82,8 @@ export function soundtrack() {
       rise: number,
     ) {
       const time = now + start;
+      // 3장에서는 예약 시각이 한 샘플 어긋나도 첫 소리가 튀지 않도록 미리 0으로 둔다.
+      if (chapter === 3) g.gain.value = 0;
       g.gain.setValueAtTime(0, time);
       g.gain.linearRampToValueAtTime(volume, time + rise);
       g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
@@ -119,10 +122,31 @@ export function soundtrack() {
       envelope(metal.source, g, delay, 1.32, 0.23, 0.59);
       note(opening ? 202 : 148, delay + 1.06, 0.25, 0.069, 0.02, 73);
     }
-    return { now, envelope, note, signal, slide };
+    function rustle(hz: number, delay: number, duration: number, volume: number, rise: number) {
+      const g = ac.createGain();
+      const sound = noise(g, hz);
+      sound.filter.type = "bandpass";
+      envelope(sound.source, g, delay, duration, volume, rise);
+    }
+    function birds() {
+      note(1790, 0.06, 0.26, 0.011, 0.052, 3220);
+      note(2380, 0.26, 0.29, 0.009, 0.044, 1400);
+      note(1510, 1.47, 0.34, 0.008, 0.064, 2980);
+    }
+    function closeDoor() {
+      rustle(265, 0, 1.31, 0.077, 0.56);
+      note(129, 1.1, 0.57, 0.051, 0.038, 88);
+      rustle(490, 1.1, 0.37, 0.063, 0.021);
+    }
+    function write(line: number) {
+      for (const [i, start] of [0, 0.12, 0.29, 0.38, 0.5].entries()) {
+        rustle(i % 2 ? 2750 : 1900, line + start, 0.17, 0.031, 0.036);
+      }
+    }
+    return { now, envelope, note, signal, slide, rustle, birds, closeDoor, write };
   }
   function play(step: Step) {
-    const { now, envelope, note, signal, slide } = begin();
+    const { now, envelope, note, signal, slide } = begin(1);
     const near = ["rain", "denied", "plead", "again", "cold", "shout", "touch"].includes(step);
     const index = order.indexOf(step);
     const indoors = index >= order.indexOf("hall");
@@ -195,24 +219,16 @@ export function soundtrack() {
     if (mode === "both") slide(false, 3.7);
   }
   function play2(step: Step2) {
-    const { now, note, envelope, signal, slide } = begin();
+    const { now, note, signal, slide, rustle, birds, closeDoor, write } = begin(2);
     const cut = cuts2[step][0][1];
     // 비와 바퀴는 켜지 않는다. 복도와 교실을 지나 창고에 들어가면 웅성임도 멎는다.
     const voices = cut === "hallCrowd" ? 0.135 : step === "reading" ? 0.086 : 0;
     hold(murmur.gain, now);
     murmur.gain.linearRampToValueAtTime(voices, now + (voices ? 0.58 : 0.32));
-    function rustle(hz: number, delay: number, duration: number, volume: number, rise: number) {
-      const g = ac.createGain();
-      const sound = noise(g, hz);
-      sound.filter.type = "bandpass";
-      envelope(sound.source, g, delay, duration, volume, rise);
-    }
     signal(lineAt2(step).who);
     switch (cut) {
       case "morning":
-        note(1790, 0.06, 0.26, 0.011, 0.052, 3220);
-        note(2380, 0.26, 0.29, 0.009, 0.044, 1400);
-        note(1510, 1.47, 0.34, 0.008, 0.064, 2980);
+        birds();
         break;
       case "intercom":
         rustle(1300, 0, 0.14, 0.035, 0.012);
@@ -239,9 +255,7 @@ export function soundtrack() {
         }
         break;
       case "closing":
-        rustle(265, 0, 1.31, 0.077, 0.56);
-        note(129, 1.1, 0.57, 0.051, 0.038, 88);
-        rustle(490, 1.1, 0.37, 0.063, 0.021);
+        closeDoor();
         break;
       case "lockDoor":
         if (step === "lockDoor") {
@@ -252,17 +266,60 @@ export function soundtrack() {
         }
         break;
       case "notebook":
-        for (const line of [0.2, 1, 1.8]) {
-          for (const [i, start] of [0, 0.12, 0.29, 0.38, 0.5].entries()) {
-            rustle(i % 2 ? 2750 : 1900, line + start, 0.17, 0.031, 0.036);
-          }
+        for (const line of [0.2, 1, 1.8]) write(line);
+        break;
+    }
+  }
+  function play3(step: Step3) {
+    const { now, note, signal, rustle, birds, closeDoor, write } = begin(3);
+    // 그림 속 아이들 소리는 날개를 볼 때 잦아들고, 저녁 교문에는 고요가 남는다.
+    const voices = step === "forest" || step === "firefly" ? 0.074 : 0;
+    hold(murmur.gain, now);
+    murmur.gain.linearRampToValueAtTime(voices, now + (step === "wing" ? 1.2 : 0.65));
+    signal(lineAt3(step).who);
+    switch (step) {
+      case "morning":
+        birds();
+        break;
+      case "door":
+        closeDoor();
+        break;
+      case "mix":
+        for (const [i, hz] of [520, 740, 1050, 860, 630].entries())
+          rustle(hz, 0.18 + i * 0.44, 1.5, 0.037, 0.55);
+        break;
+      case "mine":
+        rustle(1800, 0, 0.46, 0.038, 0.16);
+        rustle(620, 0.18, 0.33, 0.078, 0.023);
+        note(160, 0.18, 0.22, 0.018, 0.024, 104);
+        break;
+      case "roll":
+        for (const [i, hz] of [1100, 1550, 2010, 2230].entries())
+          rustle(hz, i * 0.21, 0.61, 0.046, 0.17);
+        break;
+      case "choir":
+      case "chairs":
+      case "singing":
+        // 조금씩 다른 음높이와 배음을 겹쳐 노랫말 없이 짧게 화음을 낸다.
+        for (const [i, hz] of [196, 246.94, 293.66].entries()) {
+          const delay = i * 0.043;
+          note(hz, delay, 2.8, 0.012, 0.53);
+          note(hz - 0.74, delay, 2.7, 0.008, 0.65, hz + 0.9);
+          note(hz * 2, delay, 2.55, 0.004, 0.59);
         }
+        break;
+      case "dad":
+        rustle(320, 0, 3.2, 0.018, 0.8);
+        break;
+      case "notebook":
+        write(0.2);
         break;
     }
   }
   return {
     play,
     play2,
+    play3,
     mute(quiet: boolean) {
       master.gain.setTargetAtTime(quiet ? 0 : 1.44, ac.currentTime, 0.022);
     },

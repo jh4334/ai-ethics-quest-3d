@@ -1,4 +1,4 @@
-import type { Art, Picture } from "./art";
+import type { Art } from "./art";
 import { cameras } from "./cameras";
 import { draw, frame } from "./film";
 import { screen } from "./screens";
@@ -12,6 +12,15 @@ export function draw2(
   reduced: boolean,
 ) {
   if (cut === "end" || cut === "nurse") return draw(p, art, cut, ms, reduced);
+  const outside = [
+    "emptySeat",
+    "classroom",
+    "otherChild",
+    "solWait",
+    "lockDoor",
+    "notebook",
+  ].includes(cut);
+
   const {
     W,
     M,
@@ -24,26 +33,11 @@ export function draw2(
     shadow,
     box,
     silhouette,
-    picture,
+    shot,
+    notebook,
     nightScreen,
     finish,
-  } = frame(p, art, ms, reduced);
-  const outside = [
-    "emptySeat",
-    "classroom",
-    "otherChild",
-    "solWait",
-    "lockDoor",
-    "notebook",
-  ].includes(cut);
-
-  // 원화에서 볼 위치와 화면에서 그 지점이 올 자리를 따로 정한다.
-  function shot(key: Picture, height: number, fx = 0.5, fy = 0.5, cy = 430, focus = 0) {
-    const ratio = art.original[key].width / art.original[key].height;
-    const h = Math.max(height, W / ratio);
-    return picture(key, h, M + (0.5 - fx) * h * ratio, cy - fy * h, outside ? 1 : focus, outside);
-  }
-
+  } = frame(p, art, ms, reduced, false, outside);
   // 앞에 선 세 사람이 배경에 또 나오지 않도록 교문 양옆의 빈 부분만 쓴다.
   function gateBackground() {
     const im = art.original.morning;
@@ -231,26 +225,6 @@ export function draw2(
     p.fillText(time!, 0, 0.021 * f.h);
     p.restore();
   }
-  function notebook() {
-    const f = shot("notebook", Math.min(1000, W * 0.99), 0.503, 0.49, 422);
-    p.save();
-    p.font = 0.074 * f.h + 'px "Nanum Pen Script", "Gungsuh", cursive';
-    p.fillStyle = "#273752";
-    p.textBaseline = "alphabetic";
-    p.textAlign = "left";
-    const x = f.left + 0.34 * f.w;
-    for (const [i, line] of ["금요일 5시,", "창고,", "하루·솔 확인서"].entries()) {
-      const y = f.top + (0.35 + 0.126 * i) * f.h;
-      p.save();
-      p.beginPath();
-      p.rect(x - 2, y - f.h * 0.1, f.w * 0.37 * progress(0.68, 0.2 + 0.8 * i), f.h * 0.124);
-      p.clip();
-      p.fillText(line, x, y, f.w * 0.36);
-      p.restore();
-    }
-    p.restore();
-  }
-
   switch (cut) {
     case "glass":
       bg("glassSun", 0.529, 1.02);
