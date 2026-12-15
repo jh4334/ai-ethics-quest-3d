@@ -1,6 +1,6 @@
 import { img } from "@/haru/img";
 
-export const files = {
+const chapter1 = {
   gate: "bg_gate.jpg",
   hall: "bg_hall_rain.jpg",
   calm: "dot_calm.jpg",
@@ -41,12 +41,42 @@ export const files = {
   sunset: "ch1_end.jpg",
   grandma: "cut/cut_grandma.webp",
 };
+const chapter2 = {
+  morning: "cut/cut_gate_morning.webp",
+  glassSun: "cut/cut_glass_sun.webp",
+  intercom: "cut/cut_intercom.webp",
+  emptySeat: "cut/cut_emptyseat.webp",
+  solCome: "cut/cut_solcome.webp",
+  hall3: "cut/cut_hall3.webp",
+  solWait: "cut/cut_solwait.webp",
+  store: "cut/cut_store.webp",
+  note: "cut/cut_note.webp",
+  minseo: "cut/cut_minseo.webp",
+  minseoSmile: "cut/cut_minseo_smile.webp",
+  lockDoor: "cut/cut_lockdoor.webp",
+  notebook: "cut/cut_notebook.webp",
+  teacherPlain: "cut/teacher_plain.webp",
+};
+export const files = { ...chapter1, ...chapter2 };
+const shared = [
+  "out",
+  "kids",
+  "hallway",
+  "stairs",
+  "rear",
+  "floor",
+  "corner",
+  "nurse",
+  "infirmary",
+  "sunset",
+] as const;
 export type Picture = keyof typeof files;
 type Source = HTMLImageElement | HTMLCanvasElement;
 export type Art = {
   original: Record<Picture, Source>;
   soft: Partial<Record<Picture, HTMLCanvasElement>>;
   room: HTMLCanvasElement;
+  children: HTMLCanvasElement | undefined;
   edges: Partial<Record<Picture, HTMLCanvasElement>>;
   dispose: () => void;
 };
@@ -61,7 +91,22 @@ export const pupils: Oval[] = [
   [0.79, 0.323, 0.046, 0.077],
   [0.903, 0.235, 0.043, 0.075],
 ];
+// 아침 교문에서는 할머니에게 초점을 맞춰도 양옆의 두 아이는 흐리게 남는다.
+const children: Oval[] = [
+  [0.298, 0.431, 0.046, 0.078],
+  [0.7, 0.278, 0.048, 0.088],
+];
+// 1600×900 원화에서 눈썹 위(315)부터 턱 끝(682)까지 흐림의 안쪽에 둔다.
+const minseo: Oval[] = [[0.485, 0.522, 0.187, 0.287]];
 const faces: Partial<Record<Picture, Oval[]>> = {
+  morning: [[0.49, 0.211, 0.049, 0.095]],
+  teacherPlain: [[0.264, 0.223, 0.199, 0.103]],
+  intercom: [[0.274, 0.088, 0.126, 0.259]],
+  solCome: [[0.502, 0.484, 0.19, 0.317]],
+  store: [[0.448, 0.214, 0.021, 0.044]],
+  minseo,
+  minseoSmile: minseo,
+  lockDoor: [[0.43, 0.192, 0.051, 0.103]],
   jiwoo: [[0.445, 0.5, 0.237, 0.224]],
   listen: [[0.621, 0.175, 0.166, 0.091]],
   infirmary: [
@@ -108,13 +153,14 @@ function soften(image: Source, ovals?: Oval[]) {
     p.filter = "blur(10px)";
     p.drawImage(image, -24, -24, w + 48, h + 48);
   } else {
+    const closeUp = ovals === minseo;
     for (const [x, y, rx, ry] of ovals) {
       const r = rx * w,
         s = ry * h;
       p.save();
       p.translate(x * w, y * h);
       p.scale(r, s);
-      const mask = p.createRadialGradient(0, 0, 0.68, 0, 0, 1.16);
+      const mask = p.createRadialGradient(0, 0, closeUp ? 0.84 : 0.68, 0, 0, 1.16);
       mask.addColorStop(0, "#fff");
       mask.addColorStop(1, "#fff0");
       p.fillStyle = mask;
@@ -122,7 +168,7 @@ function soften(image: Source, ovals?: Oval[]) {
       p.restore();
     }
     p.globalCompositeOperation = "source-in";
-    p.filter = "blur(" + Math.round(ovals[0]![2] * w * 0.087) + "px)";
+    p.filter = "blur(" + Math.round(ovals[0]![2] * w * (closeUp ? 0.135 : 0.087)) + "px)";
     p.drawImage(image, 0, 0);
     p.filter = "none";
     p.globalCompositeOperation = "destination-in";
@@ -166,8 +212,8 @@ function shadowOf(image: Source) {
 }
 
 // 세로 화면에서 넓은 원화를 다 담을 때 위아래를 원화의 빛깔로 이어 준다.
-function edgesOf(image: Source) {
-  const p = surface(384, 384);
+function edgesOf(image: Source, blend: boolean) {
+  const p = surface(384, blend ? 512 : 384);
   p.filter = "blur(18px)";
   for (const end of [0, 1]) {
     p.save();
@@ -187,14 +233,35 @@ function edgesOf(image: Source) {
     );
     p.restore();
   }
+  if (blend) {
+    // 이어 붙이는 경계 안쪽으로 스며들 얇은 띠 두 장을 함께 준비한다.
+    p.filter = "none";
+    for (const end of [0, 1]) {
+      const y = 384 + 64 * end;
+      p.drawImage(p.canvas, 0, 188 + 4 * end, 384, 4, 0, y, 384, 64);
+      const fade = p.createLinearGradient(0, y, 0, y + 64);
+      fade.addColorStop(end, "#fff");
+      fade.addColorStop(1 - end, "#fff0");
+      p.globalCompositeOperation = "destination-in";
+      p.fillStyle = fade;
+      p.save();
+      p.beginPath();
+      p.rect(0, y, 384, 64);
+      p.clip();
+      p.fillRect(0, y, 384, 64);
+      p.restore();
+      p.globalCompositeOperation = "source-over";
+    }
+  }
   return p.canvas;
 }
 
-export async function loadArt(signal: AbortSignal): Promise<Art> {
+export async function loadArt(signal: AbortSignal, chapter: 1 | 2): Promise<Art> {
   const original = {} as Art["original"];
   const soft: Art["soft"] = {};
+  const keys = chapter === 1 ? Object.keys(chapter1) : [...Object.keys(chapter2), ...shared];
   await Promise.all(
-    (Object.keys(files) as Picture[]).map(async (key) => {
+    (keys as Picture[]).map(async (key) => {
       const image = new Image();
       image.src = img(files[key]);
       await image.decode();
@@ -214,17 +281,31 @@ export async function loadArt(signal: AbortSignal): Promise<Art> {
     "whisper",
     "sit",
     "smile",
+    "morning",
+    "intercom",
+    "solCome",
+    "emptySeat",
+    "solWait",
+    "store",
+    "note",
+    "minseo",
+    "minseoSmile",
+    "lockDoor",
+    "notebook",
   ] as const)
-    edges[key] = edgesOf(original[key]);
+    if (original[key]) edges[key] = edgesOf(original[key], chapter === 2);
+  const softChildren = chapter === 2 ? soften(original.morning, children) : undefined;
   const room = soften(original.infirmary);
   return {
     room,
+    children: softChildren,
     edges,
     original,
     soft,
     dispose() {
       for (const item of [
         room,
+        ...(softChildren ? [softChildren] : []),
         ...Object.values(edges),
         ...Object.values(original),
         ...Object.values(soft),

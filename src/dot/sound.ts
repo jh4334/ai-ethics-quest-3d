@@ -1,4 +1,5 @@
 import { lineAt, lines, cuts, historySteps, type Step } from "./story";
+import { cuts as cuts2, lineAt as lineAt2, type Step as Step2 } from "./story2";
 import { doors } from "./layout";
 
 const order = Object.keys(lines) as Step[];
@@ -63,7 +64,8 @@ export function soundtrack() {
   }
   let bus = ac.createGain();
   const pending = new Set<AudioScheduledSourceNode>();
-  function play(step: Step) {
+  // 두 장 모두 다음 줄에 들어갈 때 앞줄의 예약을 거두고 같은 안내음을 쓴다.
+  function begin() {
     const now = ac.currentTime;
     bus.gain.setTargetAtTime(0, now, 0.012);
     for (const source of pending) source.stop(now + 0.065);
@@ -96,6 +98,31 @@ export function soundtrack() {
       o.connect(g);
       envelope(o, g, delay, duration, volume, rise);
     }
+    function signal(who: string | undefined) {
+      if (who === "방송") {
+        note(523, 0, 0.62, 0.034, 0.055);
+        note(784, 0.24, 0.71, 0.03, 0.06);
+      } else if (who === "화면") {
+        note(728);
+        note(934, 0.115, 0.28, 0.032);
+      } else if (who === "도트") {
+        note(440, 0, 0.55);
+        note(659, 0.15, 0.58);
+        note(880, 0.165, 0.41, 0.016);
+      }
+    }
+    function slide(opening: boolean, delay: number) {
+      const g = ac.createGain(),
+        metal = noise(g, 500);
+      metal.filter.type = "bandpass";
+      metal.filter.frequency.linearRampToValueAtTime(opening ? 1130 : 245, now + delay + 1.06);
+      envelope(metal.source, g, delay, 1.32, 0.23, 0.59);
+      note(opening ? 202 : 148, delay + 1.06, 0.25, 0.069, 0.02, 73);
+    }
+    return { now, envelope, note, signal, slide };
+  }
+  function play(step: Step) {
+    const { now, envelope, note, signal, slide } = begin();
     const near = ["rain", "denied", "plead", "again", "cold", "shout", "touch"].includes(step);
     const index = order.indexOf(step);
     const indoors = index >= order.indexOf("hall");
@@ -162,31 +189,80 @@ export function soundtrack() {
       }
     } else if (historySteps.some((id) => id === step)) {
       note(758, 0, 0.22, 0.017, 0.027);
-    } else if (who === "방송") {
-      note(523, 0, 0.62, 0.034, 0.055);
-      note(784, 0.24, 0.71, 0.03, 0.06);
-    } else if (who === "화면") {
-      note(728);
-      note(934, 0.115, 0.28, 0.032);
-    } else if (who === "도트") {
-      note(440, 0, 0.55);
-      note(659, 0.15, 0.58);
-      note(880, 0.165, 0.41, 0.016);
-    }
-    function slide(opening: boolean, delay: number) {
-      const g = ac.createGain(),
-        metal = noise(g, 500);
-      metal.filter.type = "bandpass";
-      metal.filter.frequency.linearRampToValueAtTime(opening ? 1130 : 245, now + delay + 1.06);
-      envelope(metal.source, g, delay, 1.32, 0.23, 0.59);
-      note(opening ? 202 : 148, delay + 1.06, 0.25, 0.069, 0.02, 73);
-    }
+    } else signal(who);
     const mode = doors[cuts[step][0][1]];
     if (mode) slide(mode !== "close", step === "sister" ? 0.7 : 0);
     if (mode === "both") slide(false, 3.7);
   }
+  function play2(step: Step2) {
+    const { now, note, envelope, signal, slide } = begin();
+    const cut = cuts2[step][0][1];
+    // 비와 바퀴는 켜지 않는다. 복도와 교실을 지나 창고에 들어가면 웅성임도 멎는다.
+    const voices = cut === "hallCrowd" ? 0.135 : step === "reading" ? 0.086 : 0;
+    hold(murmur.gain, now);
+    murmur.gain.linearRampToValueAtTime(voices, now + (voices ? 0.58 : 0.32));
+    function rustle(hz: number, delay: number, duration: number, volume: number, rise: number) {
+      const g = ac.createGain();
+      const sound = noise(g, hz);
+      sound.filter.type = "bandpass";
+      envelope(sound.source, g, delay, duration, volume, rise);
+    }
+    signal(lineAt2(step).who);
+    switch (cut) {
+      case "morning":
+        note(1790, 0.06, 0.26, 0.011, 0.052, 3220);
+        note(2380, 0.26, 0.29, 0.009, 0.044, 1400);
+        note(1510, 1.47, 0.34, 0.008, 0.064, 2980);
+        break;
+      case "intercom":
+        rustle(1300, 0, 0.14, 0.035, 0.012);
+        note(698, 0.08, 0.49, 0.029, 0.05);
+        note(554, 0.33, 0.63, 0.023, 0.06);
+        break;
+      case "gateOpen":
+      case "adults":
+      case "solPass":
+        slide(true, cut === "solPass" ? 0.42 : 0.1);
+        break;
+      case "gridAll":
+      case "gridHall":
+        // 칸 수와 상관없이 한 번만 짧게 켠다.
+        note(510, 0.04, 0.4, 0.022, 0.065, 640);
+        rustle(1120, 0, 0.5, 0.016, 0.085);
+        break;
+      case "hall3":
+        for (const delay of [0, 1.65]) {
+          rustle(690, delay, 0.55, 0.064, 0.085);
+          note(235, delay, 0.2, 0.019, 0.018, 145);
+          note(149, delay + 0.86, 0.37, 0.037, 0.027, 102);
+          rustle(560, delay + 0.86, 0.31, 0.05, 0.025);
+        }
+        break;
+      case "closing":
+        rustle(265, 0, 1.31, 0.077, 0.56);
+        note(129, 1.1, 0.57, 0.051, 0.038, 88);
+        rustle(490, 1.1, 0.37, 0.063, 0.021);
+        break;
+      case "lockDoor":
+        if (step === "lockDoor") {
+          note(1895, 0, 0.29, 0.012, 0.013);
+          note(2480, 0.09, 0.26, 0.009, 0.014);
+          rustle(1210, 0.32, 0.23, 0.073, 0.02);
+          note(367, 0.34, 0.19, 0.027, 0.014, 252);
+        }
+        break;
+      case "notebook":
+        for (const line of [0.2, 1, 1.8]) {
+          for (const [i, start] of [0, 0.12, 0.29, 0.38, 0.5].entries()) {
+            rustle(i % 2 ? 2750 : 1900, line + start, 0.17, 0.031, 0.036);
+          }
+        }
+        break;
+    }
+  }
   return {
     play,
+    play2,
     mute(quiet: boolean) {
       master.gain.setTargetAtTime(quiet ? 0 : 1.44, ac.currentTime, 0.022);
     },

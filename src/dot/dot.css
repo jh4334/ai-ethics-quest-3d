@@ -187,3 +187,18 @@
     animation: none;
   }
 }
+
+.dot1 .dot-panel small {
+  display: block;
+  margin-top: 0.4em;
+  font:
+    1.05rem/1.5 "Gowun Dodum",
+    sans-serif;
+}
+.dot1 .dot-panel [data-spot] {
+  position: static;
+  display: block;
+}
+.dot1 .dot-panel [data-spot]:disabled {
+  opacity: 0.45;
+}

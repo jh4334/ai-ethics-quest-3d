@@ -1,9 +1,18 @@
 import { lines, records, rules, secrets, type State } from "./story";
+import { lines as lines2, finds, type State as State2 } from "./story2";
 import "./ending.css";
 
-export function Ending({ state, next }: { state: State; next: () => void }) {
+export function Ending({
+  state,
+  next,
+  onContinue,
+}: {
+  state: State | State2;
+  next: () => void;
+  onContinue?: () => void;
+}) {
   const { step, rule, record, secret } = state;
-  const rows = [
+  const firstRows = [
     {
       label: "문",
       title: "문의 규칙",
@@ -20,14 +29,20 @@ export function Ending({ state, next }: { state: State; next: () => void }) {
       note: "오늘 이 일에 대해 이렇게 정했습니다.",
     },
   ];
+  const rows = onContinue
+    ? firstRows
+    : [
+        ...firstRows.filter((row) => row.pick || row.label === "문"),
+        { label: "찾기", options: finds, pick: "find" in state ? state.find : undefined },
+      ];
   const summary = step === "summary";
   return (
     <section className="dot-ending">
       <div>
-        <h1>{summary ? lines.summary.text : lines.end.text}</h1>
+        <h1>{summary ? lines.summary.text : onContinue ? lines.end.text : lines2.end.text}</h1>
         {summary ? (
           <dl className="dot-decisions">
-            {rows.map(({ title, options, pick, note }) => (
+            {firstRows.map(({ title, options, pick, note }) => (
               <div key={title}>
                 <dt>{title}</dt>
                 <dd>
@@ -50,18 +65,34 @@ export function Ending({ state, next }: { state: State; next: () => void }) {
               ))}
             </dl>
             <h2>짝과 이야기하기</h2>
-            <ol>
-              <li>우리가 정한 문의 규칙 때문에 손해를 본 사람은 누구인가요?</li>
-              <li>
-                도트가 정한 일이 잘못되면 누가 책임져야 할까요? 도트, 규칙을 만든 사람, 확인하지
-                않은 사람?
-              </li>
-            </ol>
+            {onContinue ? (
+              <ol>
+                <li>우리가 정한 문의 규칙 때문에 손해를 본 사람은 누구인가요?</li>
+                <li>
+                  도트가 정한 일이 잘못되면 누가 책임져야 할까요? 도트, 규칙을 만든 사람, 확인하지
+                  않은 사람?
+                </li>
+              </ol>
+            ) : (
+              <ol>
+                <li>
+                  하루를 찾으려고 영상을 열면 누구 모습까지 남을까요? 그 아이는 누가 봤는지 알까요?
+                </li>
+                <li>볼 수 있는데 보지 않는 것도 고른 걸까요?</li>
+              </ol>
+            )}
           </>
         )}
-        <button className="pg-opt" data-testid="act" onClick={next}>
-          {summary ? "계속" : "처음부터"}
-        </button>
+        <div className="dot-actions">
+          <button className="pg-opt" data-testid="act" onClick={next}>
+            {summary ? "계속" : "처음부터"}
+          </button>
+          {!summary && onContinue && (
+            <button className="pg-opt" data-testid="next-chapter" onClick={onContinue}>
+              2장으로
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );
