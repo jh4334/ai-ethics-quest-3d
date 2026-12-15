@@ -11,12 +11,12 @@ const ease = (v: number) => {
 const random = (i: number) => Math.abs(Math.sin(i * 384.32) * 381.25) % 1;
 
 // 높이를 기준으로 종이 겹을 놓는다. 네모와 이름표는 창살과 비를 그린 뒤 마지막에 붙인다.
-export function draw(
+export function frame(
   p: CanvasRenderingContext2D,
   art: Art,
-  cut: Cut,
   ms: number,
   reduced: boolean,
+  record = false,
 ) {
   const { width, height } = p.canvas;
   const W = (1000 * width) / height,
@@ -30,22 +30,6 @@ export function draw(
     if (t < start + duration) moving = true;
     return ease((t - start) / duration);
   }
-  const choice = cut.startsWith("choose");
-  const x = choice && !tall ? W * 0.25 : M;
-  const record = cut.endsWith("Log") || cut === "past";
-  const beyond = cut === "delivery" || cut === "rear" || cut === "three";
-  const early = [
-    "gate",
-    "display",
-    "plead",
-    "closer",
-    "cold",
-    "shout",
-    "touch",
-    "palm",
-    "dark",
-  ].includes(cut);
-  const zoom = () => (reduced ? 0 : progress(6));
   const labels: (() => void)[] = [];
   p.setTransform(height / 1000, 0, 0, height / 1000, 0, 0);
   function fill(color: string | CanvasGradient, alpha = 1) {
@@ -59,9 +43,14 @@ export function draw(
       w = (h * image.width) / image.height;
     p.globalAlpha = alpha;
     p.drawImage(image, cx - w / 2, top, w, h);
+    if (key === "morning" && art.children) {
+      p.globalAlpha = alpha * 0.91;
+      p.drawImage(art.children, cx - w / 2, top, w, h);
+    }
     const soft = art.soft[key];
     if (soft && focus < 1) {
-      p.globalAlpha = alpha * (1 - focus) * 0.91;
+      const opacity = key === "minseo" || key === "minseoSmile" ? 1 : 0.91;
+      p.globalAlpha = alpha * (1 - focus) * opacity;
       p.drawImage(soft, cx - w / 2, top, w, h);
     }
     p.globalAlpha = 1;
@@ -146,6 +135,149 @@ export function draw(
       p.restore();
     });
   }
+  function silhouette(cx: number, foot: number, h: number, color = "#203b58") {
+    shadow(cx, foot, h * 0.24);
+    p.save();
+    p.translate(cx, foot);
+    p.scale(h / 100, h / 100);
+    p.fillStyle = color;
+    p.beginPath();
+    p.arc(0, -90, 10, 0, Math.PI * 2);
+    p.fill();
+    p.fill(
+      new Path2D(
+        "M-6 -81 Q-16 -81 -17 -72 L-19 -44 Q-16 -40 -13 -44 L-10 -65 L-10 -44 L-12 -2 Q-10 1 -4 -2 L0 -40 L5 -2 Q10 1 12 -2 L10 -44 L11 -65 L15 -42 Q20 -40 20 -44 L17 -72 Q16 -81 6 -81 Z",
+      ),
+    );
+    p.restore();
+  }
+  // 가로로 멀리 떨어진 얼굴과 손은 함께 남긴다. 세로에서는 원화의 위아래 여백만 늘린다.
+  function picture(key: Picture, h: number, cx: number, top: number, focus = 0, natural = false) {
+    const im = art.original[key];
+    const w = (h * im.width) / im.height;
+    const left = Math.max(W - w, Math.min(0, cx - w / 2));
+    top = Math.max(Math.min(0, 1000 - h), Math.min(Math.max(0, 1000 - h), top));
+    const edge = art.edges[key];
+    if (edge && h < 1000) {
+      if (top > 0) p.drawImage(edge, 0, 0, 384, 192, left, 0, w, top + 1);
+      if (top + h < 1000) p.drawImage(edge, 0, 192, 384, 192, left, top + h - 1, w, 1001 - top - h);
+    }
+    layer(key, left + w / 2, top, h, focus);
+    if (edge && edge.height > 384 && h < 1000) {
+      const band = Math.min(h * 0.075, 42);
+      if (top > 0) p.drawImage(edge, 0, 384, 384, 64, left, top - 1, w, band);
+      if (top + h < 1000) p.drawImage(edge, 0, 448, 384, 64, left, top + h + 1 - band, w, band);
+    }
+    if (h < 1000 && !natural) {
+      const g = p.createLinearGradient(0, 0, 0, 1000);
+      g.addColorStop(0, "#1023439e");
+      g.addColorStop(top / 1000, "#10234300");
+      g.addColorStop((top + h) / 1000, "#10234300");
+      g.addColorStop(1, "#102343ce");
+      fill(g);
+    }
+    return { left, top, w, h };
+  }
+  function nightScreen() {
+    fill("#06152b");
+    glow(M, 410, Math.max(M, 580), "#2251839a");
+  }
+
+  function finish(dot = true, blue = record) {
+    if (blue) {
+      p.globalCompositeOperation = "color";
+      fill("#527da2");
+      p.globalCompositeOperation = "source-over";
+      fill("#214a7266");
+    }
+    if (dot) {
+      const g = p.createRadialGradient(M, 460, Math.min(M * 0.65, 330), M, 490, Math.hypot(M, 520));
+      g.addColorStop(0, "#589cdb10");
+      g.addColorStop(0.72, "#2b70b635");
+      g.addColorStop(1, "#164279a3");
+      fill(g);
+      p.strokeStyle = "#c7f2ffbb";
+      p.lineWidth = 1.8;
+      for (const side of [0, 1]) {
+        const dx = side ? -1 : 1,
+          cx = side ? W - 18 : 18;
+        for (const y of [22, 978]) {
+          p.beginPath();
+          p.moveTo(cx + dx * 35, y);
+          p.lineTo(cx, y);
+          p.lineTo(cx, y + (y < 500 ? 35 : -35));
+          p.stroke();
+        }
+      }
+    }
+    for (const show of labels) show();
+
+    return moving;
+  }
+  return {
+    W,
+    M,
+    tall,
+    t,
+    progress,
+    fill,
+    layer,
+    bg,
+    glow,
+    shadow,
+    stand,
+    labels,
+    box,
+    silhouette,
+    picture,
+    nightScreen,
+    finish,
+  };
+}
+
+export function draw(
+  p: CanvasRenderingContext2D,
+  art: Art,
+  cut: Cut,
+  ms: number,
+  reduced: boolean,
+) {
+  const choice = cut.startsWith("choose");
+  const record = cut.endsWith("Log") || cut === "past";
+  const beyond = cut === "delivery" || cut === "rear" || cut === "three";
+  const early = [
+    "gate",
+    "display",
+    "plead",
+    "closer",
+    "cold",
+    "shout",
+    "touch",
+    "palm",
+    "dark",
+  ].includes(cut);
+  const {
+    W,
+    M,
+    tall,
+    t,
+    progress,
+    fill,
+    layer,
+    bg,
+    glow,
+    shadow,
+    stand,
+    labels,
+    box,
+    silhouette,
+    picture,
+    nightScreen,
+    finish,
+  } = frame(p, art, ms, reduced, record);
+  let moving = false;
+  const x = choice && !tall ? W * 0.25 : M;
+  const zoom = () => (reduced ? 0 : progress(6));
   function drops(heavy = false) {
     moving = !reduced;
     p.save();
@@ -362,22 +494,6 @@ export function draw(
     stand("kids", W * 0.39, 667, h * 0.79);
     stand("kids", W * 0.54, 824, h);
   }
-  function silhouette(cx: number, foot: number, h: number) {
-    shadow(cx, foot, h * 0.24);
-    p.save();
-    p.translate(cx, foot);
-    p.scale(h / 100, h / 100);
-    p.fillStyle = "#203b58";
-    p.beginPath();
-    p.arc(0, -90, 10, 0, Math.PI * 2);
-    p.fill();
-    p.fill(
-      new Path2D(
-        "M-6 -81 Q-16 -81 -17 -72 L-19 -44 Q-16 -40 -13 -44 L-10 -65 L-10 -44 L-12 -2 Q-10 1 -4 -2 L0 -40 L5 -2 Q10 1 12 -2 L10 -44 L11 -65 L15 -42 Q20 -40 20 -44 L17 -72 Q16 -81 6 -81 Z",
-      ),
-    );
-    p.restore();
-  }
   function roster() {
     fill("#0d233ef5");
     const w = Math.min(W * 0.82, 926);
@@ -584,28 +700,6 @@ export function draw(
     if (!record || cut === "listLog") bars(!record && !wideShot && cut !== "eyes");
   }
 
-  // 가로로 멀리 떨어진 얼굴과 손은 함께 남긴다. 세로에서는 원화의 위아래 여백만 늘린다.
-  function picture(key: Picture, h: number, cx: number, top: number, focus = 0) {
-    const im = art.original[key];
-    const w = (h * im.width) / im.height;
-    const left = Math.max(W - w, Math.min(0, cx - w / 2));
-    top = Math.max(Math.min(0, 1000 - h), Math.min(Math.max(0, 1000 - h), top));
-    const edge = art.edges[key];
-    if (edge && h < 1000) {
-      if (top > 0) p.drawImage(edge, 0, 0, 384, 192, left, 0, w, top + 1);
-      if (top + h < 1000) p.drawImage(edge, 0, 192, 384, 192, left, top + h - 1, w, 1001 - top - h);
-    }
-    layer(key, left + w / 2, top, h, focus);
-    if (h < 1000) {
-      const g = p.createLinearGradient(0, 0, 0, 1000);
-      g.addColorStop(0, "#1023439e");
-      g.addColorStop(top / 1000, "#10234300");
-      g.addColorStop((top + h) / 1000, "#10234300");
-      g.addColorStop(1, "#102343ce");
-      fill(g);
-    }
-    return { left, top, w, h };
-  }
   function jiwooAndPair() {
     // 16:9 원화 왼쪽 아래의 바구니를 피하고, 선택지 위에도 바닥이 보이도록 잡는다.
     const hallH = Math.max(1000, W * 0.98) * (choice && tall ? 1.42 : 1.05);
@@ -715,10 +809,6 @@ export function draw(
       ),
     );
     p.restore();
-  }
-  function nightScreen() {
-    fill("#06152b");
-    glow(M, 410, Math.max(M, 580), "#2251839a");
   }
   fill("#000");
   switch (cut) {
@@ -961,38 +1051,12 @@ export function draw(
     default:
       outside();
   }
-  if (record || cut === "stairs" || cut === "erasedAdult") {
-    p.globalCompositeOperation = "color";
-    fill("#527da2");
-    p.globalCompositeOperation = "source-over";
-    fill("#214a7266");
-  }
-  if (!early && !beyond) {
-    const g = p.createRadialGradient(M, 460, Math.min(M * 0.65, 330), M, 490, Math.hypot(M, 520));
-    g.addColorStop(0, "#589cdb10");
-    g.addColorStop(0.72, "#2b70b635");
-    g.addColorStop(1, "#164279a3");
-    fill(g);
-    p.strokeStyle = "#c7f2ffbb";
-    p.lineWidth = 1.8;
-    for (const side of [0, 1]) {
-      const dx = side ? -1 : 1,
-        cx = side ? W - 18 : 18;
-      for (const y of [22, 978]) {
-        p.beginPath();
-        p.moveTo(cx + dx * 35, y);
-        p.lineTo(cx, y);
-        p.lineTo(cx, y + (y < 500 ? 35 : -35));
-        p.stroke();
-      }
-    }
-  }
-  for (const show of labels) show();
-  if (cut === "eyes") {
-    const lid = 500 * (1 - progress(1.63));
+  const lid = cut === "eyes" ? 500 * (1 - progress(1.63)) : 0;
+  const active = finish(!early && !beyond, record || cut === "stairs" || cut === "erasedAdult");
+  if (lid) {
     p.fillStyle = "#000";
     p.fillRect(0, 0, W, lid);
     p.fillRect(0, 1000 - lid, W, lid);
   }
-  return moving;
+  return active || moving;
 }

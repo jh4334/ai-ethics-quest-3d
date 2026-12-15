@@ -1,3 +1,4 @@
+import { lines as lines2 } from "./story2";
 import { historySteps, lines, type Cut } from "./story";
 
 type Pen = CanvasRenderingContext2D;
@@ -5,7 +6,7 @@ type Pen = CanvasRenderingContext2D;
 // 기록의 테두리와 글은 원화와 별도로 그려, 작은 화면에서도 흐려지지 않는다.
 export function screen(
   p: Pen,
-  cut: Cut,
+  cut: Cut | "hallFields" | "storage" | "viewers" | "template",
   W: number,
   progress: (seconds: number, start?: number) => number,
 ) {
@@ -47,14 +48,66 @@ export function screen(
       p.textAlign = i === 3 ? "right" : i === 0 ? "left" : "center";
       text("8:" + (52 + i), (w * i) / 3, y + height + size * 1.45, blue);
     }
-  } else if (cut === "fields" || cut === "questionField" || cut === "unchecked") {
+  } else if (cut === "template") {
+    // 안내문의 두 동그라미 자리는 입력할 수 있는 두 칸으로만 표시한다.
+    const rows = lines2.template.text.split(/ (?=본 사람은)/);
+    const px = Math.min(44, w / 17);
+    p.translate(0, 276);
+    p.fillStyle = "#81c4ed13";
+    p.fillRect(0, 0, w, 270);
+    p.strokeRect(0, 0, w, 270);
+    rows.forEach((row, i) => {
+      let x = px * 0.88;
+      const y = 86 + i * 98;
+      for (const word of row.split(/(○+)/)) {
+        if (!word) continue;
+        if (word.startsWith("○")) {
+          const len = px * (word.length + 0.9);
+          p.fillStyle = "#b2ebff26";
+          p.fillRect(x, y - px * 0.73, len, px * 1.42);
+          p.strokeRect(x, y - px * 0.73, len, px * 1.42);
+          x += len + px * 0.14;
+        } else {
+          text(word, x, y, white, px);
+          x += p.measureText(word).width;
+        }
+      }
+    });
+  } else if (cut === "storage" || cut === "viewers") {
+    const rows = [
+      ...lines2.storage.text.split(". ").map((s, i) => (i ? s : s + ".")),
+      lines2.viewers.text,
+    ];
+    for (const [i, value] of rows.entries()) {
+      if (i === 2 && cut === "storage") break;
+      const y = 222 + i * 160;
+      p.fillStyle = "#75bce717";
+      p.fillRect(0, y, w, 130);
+      p.strokeRect(0, y, w, 130);
+      const split = value.indexOf(":") + 1;
+      text(value.slice(0, split), size, y + 42, blue);
+      text(value.slice(split + 1), size, y + 91, white, size * 1.13);
+    }
+  } else if (
+    cut === "hallFields" ||
+    cut === "fields" ||
+    cut === "questionField" ||
+    cut === "unchecked"
+  ) {
     const memo = cut === "unchecked",
       reply = cut === "questionField";
-    const rows = [
-      ["누구", "지우, 외부인 2명"],
-      ["어디", "복도"],
-      ["판정", "외부인 기록과 일치"],
-    ] as const;
+    const rows =
+      cut === "hallFields"
+        ? ([
+            ["누구", ""],
+            ["어디", ""],
+            ["판정", "수업 중 복도"],
+          ] as const)
+        : ([
+            ["누구", "지우, 외부인 2명"],
+            ["어디", "복도"],
+            ["판정", "외부인 기록과 일치"],
+          ] as const);
     const top = memo ? 132 : 203,
       split = w * 0.27,
       pad = size * 0.88;

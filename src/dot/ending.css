@@ -132,3 +132,16 @@
     flex-basis: 2.5em;
   }
 }
+
+.dot1 .dot-actions {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 3.5vh;
+}
+.dot1 .dot-actions button {
+  margin: 0;
+}
+.dot1[data-testid="dot2"] .dot-flow {
+  grid-auto-rows: auto;
+}

@@ -21,6 +21,11 @@
 - 장면 8장 — `cut_{shoebag,cane,nurse,whisper,blanket,solsmile,sit,grandma}.webp`
 - 보건 선생님 1장 — `nurse.webp`
 
+「도트가 된 하루」 2장 「찾는 사람」(`#/dot2`)의 `public/haru/cut/` 그림 14장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
+
+- 교문과 학교, 창고와 수첩 13장 — `cut_{gate_morning,glass_sun,intercom,emptyseat,solcome,hall3,solwait,store,note,minseo,minseo_smile,lockdoor,notebook}.webp`
+- 한 선생님 1장 — `teacher_plain.webp`
+
 위 두 배경과 `cut/`을 제외한 `public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
 
 | 파일                                                                 | 쓰는 곳                                                 | 생성 뒤 손본 것                                                     |
