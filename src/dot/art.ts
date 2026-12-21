@@ -72,7 +72,32 @@ const chapter3 = {
   dadCopy: "cut/cut_dad_copy.webp",
   copyRead: "cut/cut_copy_read.webp",
 };
-export const files = { ...chapter1, ...chapter2, ...chapter3 };
+const chapter4 = {
+  kidDraw: "cut/cut_kid_draw.webp",
+  studio: "cut/cut_studio.webp",
+  seojun: "cut/cut_seojun.webp",
+  jiwooTurn: "cut/cut_jiwoo_turn.webp",
+  grandmaPhone: "cut/cut_grandma_phone.webp",
+  grandmaGlad: "cut/cut_grandma_glad.webp",
+  grandmaPuzzle: "cut/cut_grandma_puzzle.webp",
+  grandmaWait: "cut/cut_grandma_wait.webp",
+  teacherPhone: "cut/cut_teacher_phone.webp",
+  speaker: "cut/cut_speaker.webp",
+  run: "cut/cut_run.webp",
+  stop: "cut/cut_stop.webp",
+  lunchLine: "cut/cut_lunch_line.webp",
+  buttonFree: "cut/cut_button_free.webp",
+  button: "cut/cut_button.webp",
+  bags: "cut/cut_bags.webp",
+  gateLeave: "cut/cut_gate_leave.webp",
+  jiwooThink: "cut/cut_jiwoo_think.webp",
+  seojunWorry: "cut/cut_seojun_worry.webp",
+  seojunSorry: "cut/cut_seojun_sorry.webp",
+  phoneClip: "cut/cut_phone_clip.webp",
+  eveningHome: "cut/cut_evening_home.webp",
+  drawer: "cut/cut_drawer.webp",
+};
+export const files = { ...chapter1, ...chapter2, ...chapter3, ...chapter4 };
 const shared = [
   "out",
   "kids",
@@ -103,13 +128,23 @@ export const chapter3Pictures: readonly Picture[] = [
   "corner",
   "sunset",
 ];
+export const chapter4Pictures: readonly Picture[] = [
+  ...(Object.keys(chapter4) as (keyof typeof chapter4)[]),
+  "glassSun",
+  "hall3",
+  "hallScreen",
+  "hallPass",
+  "posterMix",
+  "firefly",
+  "sunset",
+];
 type Source = HTMLImageElement | HTMLCanvasElement;
 export type Art = {
   original: Record<Picture, Source>;
   soft: Partial<Record<Picture, HTMLCanvasElement>>;
   room: HTMLCanvasElement | undefined;
   others: Partial<Record<Picture, HTMLCanvasElement>>;
-  chapter: 1 | 2 | 3;
+  chapter: 1 | 2 | 3 | 4;
   disposed: boolean;
   edges: Partial<Record<Picture, HTMLCanvasElement>>;
   dispose: () => void;
@@ -117,6 +152,10 @@ export type Art = {
 
 // 원화 너비·높이에 대한 얼굴 중심과 반지름. 여섯 아이의 위치는 네모에도 쓴다.
 type Oval = [number, number, number, number];
+// 1600×900 원화에서 눈썹 위와 턱 아래까지 포함한 타원이다.
+function face(x: number, y: number, rx: number, ry: number): Oval {
+  return [x / 1600, y / 900, rx / 1600, ry / 900];
+}
 export const pupils: Oval[] = [
   [0.2, 0.27, 0.065, 0.099],
   [0.366, 0.34, 0.055, 0.089],
@@ -127,6 +166,8 @@ export const pupils: Oval[] = [
 ];
 // 같은 원화에서도 지금 말하는 사람과 옆 사람의 초점을 따로 맞춘다.
 const otherFaces: Partial<Record<Picture, Oval[]>> = {
+  studio: [face(1214, 300, 100, 96)],
+  seojunSorry: [face(979, 329, 133, 151)],
   morning: [
     [0.298, 0.431, 0.046, 0.078],
     [0.7, 0.278, 0.048, 0.088],
@@ -141,6 +182,29 @@ const otherFaces: Partial<Record<Picture, Oval[]>> = {
 // 1600×900 원화에서 눈썹 위(315)부터 턱 끝(682)까지 흐림의 안쪽에 둔다.
 const minseo: Oval[] = [[0.485, 0.522, 0.187, 0.287]];
 const faces: Partial<Record<Picture, Oval[]>> = {
+  studio: [face(829, 345, 99, 105)],
+  seojun: [face(839, 443, 254, 247)],
+  jiwooTurn: [face(868, 425, 250, 228)],
+  jiwooThink: [face(860, 449, 247, 223)],
+  seojunWorry: [face(738, 509, 250, 219)],
+  teacherPhone: [face(689, 309, 138, 134)],
+  seojunSorry: [face(601, 370, 135, 149)],
+  lunchLine: [
+    face(246, 335, 52, 62),
+    face(433, 260, 48, 50),
+    face(613, 239, 52, 53),
+    face(624, 345, 57, 57),
+    face(855, 324, 61, 61),
+    face(1111, 251, 42, 47),
+    face(1208, 375, 60, 64),
+  ],
+  bags: [
+    face(289, 450, 47, 59),
+    face(440, 358, 39, 50),
+    face(689, 397, 46, 58),
+    face(1203, 357, 40, 48),
+    face(1433, 383, 43, 56),
+  ],
   gateTeacher: [[0.323, 0.39, 0.05, 0.105]],
   artroom: [[0.507, 0.451, 0.139, 0.274]],
   hallPass: [
@@ -318,7 +382,9 @@ export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Pro
       ? Object.keys(chapter1)
       : chapter === 2
         ? [...Object.keys(chapter2), ...shared]
-        : chapter3Pictures;
+        : chapter === 3
+          ? chapter3Pictures
+          : chapter4Pictures;
   await Promise.all(
     (keys as Picture[]).map(async (key) => {
       const image = new Image();
@@ -328,11 +394,14 @@ export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Pro
       original[key] = key === "calm" ? dot(image) : key === "silhouette" ? shadowOf(image) : image;
       if (chapter === 3 && key === "morning") return;
       if (faces[key] || key === "gate" || key === "out" || key === "leaf")
-        soft[key] = soften(image, faces[key], chapter === 3);
-      if (otherFaces[key]) others[key] = soften(image, otherFaces[key], chapter === 3);
+        soft[key] = soften(image, faces[key], chapter >= 3);
+      if (otherFaces[key]) others[key] = soften(image, otherFaces[key], chapter >= 3);
     }),
   );
   const edges: Art["edges"] = {};
+  if (chapter === 4)
+    for (const key of chapter4Pictures)
+      if (key !== "sunset") edges[key] = edgesOf(original[key], true);
   if (chapter === 3)
     for (const key of Object.keys(chapter3) as (keyof typeof chapter3)[])
       edges[key] = edgesOf(original[key], true);
@@ -358,7 +427,7 @@ export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Pro
     "notebook",
   ] as const)
     if (original[key]) edges[key] = edgesOf(original[key], chapter !== 1);
-  const room = chapter === 3 ? undefined : soften(original.infirmary);
+  const room = chapter >= 3 ? undefined : soften(original.infirmary);
   return {
     chapter,
     disposed: false,

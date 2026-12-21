@@ -39,6 +39,9 @@
     sans-serif;
   letter-spacing: 0.08em;
 }
+.dot1 .s1-line .dot-voice {
+  color: #e1c4ff;
+}
 .dot1 .s1-line em {
   font-size: 0.95rem;
 }

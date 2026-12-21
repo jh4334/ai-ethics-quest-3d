@@ -1,6 +1,7 @@
 import { lineAt, lines, cuts, historySteps, type Step } from "./story";
 import { cuts as cuts2, lineAt as lineAt2, type Step as Step2 } from "./story2";
 import { lineAt as lineAt3, type Step as Step3 } from "./story3";
+import { cuts as cuts4, lineAt as lineAt4, type Step as Step4 } from "./story4";
 import { doors } from "./layout";
 
 const order = Object.keys(lines) as Step[];
@@ -66,7 +67,7 @@ export function soundtrack() {
   let bus = ac.createGain();
   const pending = new Set<AudioScheduledSourceNode>();
   // 다음 줄에 들어갈 때 앞줄의 예약을 거두고 모든 장에서 같은 안내음을 쓴다.
-  function begin(chapter: 1 | 2 | 3) {
+  function begin(chapter: 1 | 2 | 3 | 4) {
     const now = ac.currentTime;
     bus.gain.setTargetAtTime(0, now, 0.012);
     for (const source of pending) source.stop(now + 0.065);
@@ -82,8 +83,8 @@ export function soundtrack() {
       rise: number,
     ) {
       const time = now + start;
-      // 3장에서는 예약 시각이 한 샘플 어긋나도 첫 소리가 튀지 않도록 미리 0으로 둔다.
-      if (chapter === 3) g.gain.value = 0;
+      // 3장부터는 예약 시각이 한 샘플 어긋나도 첫 소리가 튀지 않도록 미리 0으로 둔다.
+      if (chapter >= 3) g.gain.value = 0;
       g.gain.setValueAtTime(0, time);
       g.gain.linearRampToValueAtTime(volume, time + rise);
       g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
@@ -316,10 +317,74 @@ export function soundtrack() {
         break;
     }
   }
+  function play4(step: Step4) {
+    const { now, note, signal, rustle, birds } = begin(4);
+    const { who } = lineAt4(step);
+    const cut = cuts4[step][0][1];
+    // 같은 장소라면 어느 길에서나 같은 세기로 들린다. 잘못 나간 방송 뒤에는 금세 멎는다.
+    const hall = [
+      "speaker",
+      "speakerLow",
+      "speakerNear",
+      "liveSpeaker",
+      "oldSpeaker",
+      "madeSpeaker",
+      "hallPass",
+      "hallOff",
+      "running",
+      "stopped",
+      "lunchLine",
+      "bags",
+    ].includes(cut);
+    hold(murmur.gain, now);
+    murmur.gain.linearRampToValueAtTime(
+      hall ? 0.049 : cut === "grandmaGlad" ? 0.022 : 0,
+      now + (step === "silence" ? 0.08 : step === "notMine" ? 1.45 : 0.55),
+    );
+    if (who === "하루 목소리") {
+      // 녹음과 이어 붙인 소리에 같은 세 음을 쓴다.
+      for (const [i, hz] of [392, 494, 440].entries()) {
+        note(hz, i * 0.17, 0.52, 0.032, 0.036);
+        note(hz * 2, i * 0.17, 0.29, 0.007, 0.022);
+      }
+    } else if (step === "tomorrow") {
+      note(758, 0, 0.22, 0.017, 0.027);
+    } else signal(step === "lunch" ? "방송" : who);
+    switch (step) {
+      case "morning":
+        birds();
+        break;
+      case "ring":
+        for (const delay of [0.04, 0.94]) {
+          note(440, delay, 0.8, 0.025, 0.07);
+          note(554, delay, 0.75, 0.019, 0.08);
+          note(1110, delay, 0.52, 0.006, 0.05);
+        }
+        break;
+      case "splice":
+        for (const delay of [0.65, 0.9, 1.15, 1.4]) note(730, delay, 0.13, 0.024, 0.009, 370);
+        break;
+      case "press":
+        rustle(2150, 0, 0.07, 0.093, 0.004);
+        note(460, 0, 0.1, 0.028, 0.005, 176);
+        rustle(1270, 0.067, 0.1, 0.063, 0.005);
+        break;
+      case "evening":
+        rustle(310, 0, 4.1, 0.015, 0.96);
+        break;
+      case "drawer":
+        rustle(386, 0, 1.16, 0.12, 0.32);
+        rustle(620, 0.21, 0.78, 0.068, 0.34);
+        note(157, 0.71, 0.35, 0.035, 0.018, 102);
+        rustle(940, 0.71, 0.22, 0.06, 0.015);
+        break;
+    }
+  }
   return {
     play,
     play2,
     play3,
+    play4,
     mute(quiet: boolean) {
       master.gain.setTargetAtTime(quiet ? 0 : 1.44, ac.currentTime, 0.022);
     },

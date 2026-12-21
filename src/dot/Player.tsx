@@ -8,8 +8,16 @@ import "@/stage/stage1.css";
 import "./dot.css";
 
 // 장마다 달라지는 것은 줄과 컷 표, 선택을 넘기는 방법이다.
+export type Draw<Cut extends string> = (
+  p: CanvasRenderingContext2D,
+  art: Art,
+  cut: Cut,
+  ms: number,
+  reduced: boolean,
+) => boolean;
+
 type Props<Cut extends string> = {
-  chapter: 1 | 2 | 3;
+  chapter: Art["chapter"];
   step: string;
   row: readonly [readonly [number, Cut], ...(readonly [number, Cut])[]];
   line: { text: string; who?: string; missed?: string; hint?: string };
@@ -19,7 +27,7 @@ type Props<Cut extends string> = {
   initialQuiet?: boolean | undefined;
   ending: (quiet: boolean) => ReactNode;
   next: (id?: string) => void;
-  draw: (p: CanvasRenderingContext2D, art: Art, cut: Cut, ms: number, reduced: boolean) => boolean;
+  draw: Draw<Cut>;
   play: (sound: ReturnType<typeof soundtrack>) => void;
 };
 export function Player<Cut extends string>({
@@ -144,7 +152,7 @@ export function Player<Cut extends string>({
       document.removeEventListener("visibilitychange", visibility);
       motion.removeEventListener("change", refresh);
     };
-  }, [art, step]);
+  }, [art, step, draw]);
 
   const areas = spotAreas(width);
   return (
@@ -255,7 +263,9 @@ export function Player<Cut extends string>({
                   aria-label={step === "dark" ? "다음" : undefined}
                   className={"s1-line " + (machine ? "s1-dot-log" : who ? "" : "dot-thought")}
                 >
-                  {who && who !== "화면" && <b>{who}</b>}
+                  {who && who !== "화면" && (
+                    <b className={who === "하루 목소리" ? "dot-voice" : undefined}>{who}</b>
+                  )}
                   <span>
                     {text}
                     {missed && <span className="st-aside">보지 못한 것: {missed}</span>}
