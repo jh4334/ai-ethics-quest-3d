@@ -37,7 +37,7 @@
 - 스케치북과 복도, 방송실과 교문 7장 — `cut_{kid_draw,run,stop,button_free,gate_leave,jiwoo_think,seojun_worry}.webp`
 - 전화와 저녁 집 7장 — `cut_{grandma_phone,grandma_glad,grandma_puzzle,grandma_wait,teacher_phone,evening_home,drawer}.webp`
 
-「도트가 된 하루」 5장 「17시 17분」(`#/dot5`)의 `public/haru/cut/` 그림 17장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
+「도트가 된 하루」 5장 「17시 17분」(`#/dot5`)의 `public/haru/cut/` 그림 18장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
 
 - 상담 자리와 강당, 창고와 복도 8장 — `cut_{counsel,counsel_warm,gym_light,store_enter,box_open,box_top,officer_away,minseo_sleeve}.webp`
 - 교무실과 서류 6장 — `cut_{office_grab,office_click,office_door,teacher_screen,two_papers,roster_sign}.webp`

@@ -115,6 +115,7 @@ const chapter5 = {
   palmHall: "cut/cut_palm_hall.webp",
   returned: "cut/cut_return.webp",
   minseoFar: "cut/cut_minseo_far.webp",
+  hallDusk: "cut/cut_hall_dusk.webp",
   sleeve: "cut/cut_sleeve.webp",
 };
 export const files = { ...chapter1, ...chapter2, ...chapter3, ...chapter4, ...chapter5 };

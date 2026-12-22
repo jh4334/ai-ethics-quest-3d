@@ -689,8 +689,7 @@ export function draw5(
       break;
     }
     case "hallEvening":
-      bg("hall3", 0.56);
-      dusk();
+      shot("hallDusk", fit(1000, 1.2), 0.6, 0.45, 431);
       break;
     case "palmHall":
       shot("palmHall", fit(1000, 1.25), 0.577, 0.48, 422);
