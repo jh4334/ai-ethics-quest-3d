@@ -43,6 +43,12 @@
 - 교무실과 서류 6장 — `cut_{office_grab,office_click,office_door,teacher_screen,two_papers,roster_sign}.webp`
 - 복도와 돌아온 하루 3장 — `cut_{palm_hall,return,minseo_far}.webp`
 
+「도트가 된 하루」 6장 「축제」(`#/dot6`)의 `public/haru/cut/` 그림 23장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
+
+- 교문과 이름표, 교무실과 포스터 9장 — `cut_{fest_line,fest_card,card_write,sol_card,dad_kid,mask_mom,parent_ask,poster_haru,art_return}.webp`
+- 서류와 알림함, 교실과 당번표 9장 — `cut_{read18,box_bottom,traced,inbox,duty_blank,minseo_paper,pair_back,class_screen,duty_wall}.webp`
+- 운동장과 하루 4장 — `cut_{fest_yard,jiwoo_wave,haru_run,haru_think}.webp`
+
 위 두 배경과 `cut/`을 제외한 `public/haru/`의 그림은 이 게임을 위해 2026년 12월에 Google Antigravity CLI(`agy`)의 Gemini 4 Neon으로 생성했다. 참고 사진이나 그림 없이 글로 쓴 설명만 넣었다. 생성한 뒤 Python(Pillow)으로 자르고, 줄이고, 배경을 지웠다.
 
 | 파일                                                                 | 쓰는 곳                                                 | 생성 뒤 손본 것                                                     |

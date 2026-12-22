@@ -198,13 +198,13 @@ function labeledWave(p: Pen, x: number, y: number, w: number, label: string, pha
   p.restore();
 }
 
-function phone(p: Pen, view: ReturnType<typeof frame>, cut: Cut) {
-  const { W, tall, t, progress } = view;
-  const choice = cut === "chooseCall";
-  const cx = choice && !tall ? W * 0.253 : W / 2;
-  const y = choice && tall ? 207 : 322;
-  const width = Math.min(choice && !tall ? W * 0.419 : W * 0.86, 890);
-  const size = Math.min(1, width / 560);
+export function handset(
+  p: Pen,
+  cx: number,
+  y: number,
+  size: number,
+  ring?: ReturnType<typeof frame>["progress"],
+) {
   p.save();
   p.translate(cx, y);
   p.scale(size, size);
@@ -221,9 +221,9 @@ function phone(p: Pen, view: ReturnType<typeof frame>, cut: Cut) {
       "M-55 -54 Q-65 -39 -51 -10 Q-26 38 21 55 Q43 62 56 48 L63 34 Q65 29 59 25 L32 10 Q25 7 21 12 L11 22 Q-13 11 -24 -12 L-12 -23 Q-9 -27 -12 -34 L-28 -61 Q-32 -66 -39 -63 Z",
     ),
   );
-  if (cut === "phoneRing") {
+  if (ring) {
     for (const start of [0.04, 0.94]) {
-      const pulse = progress(0.87, start);
+      const pulse = ring(0.87, start);
       p.globalAlpha = Math.sin(pulse * Math.PI) * 0.64;
       p.beginPath();
       p.arc(0, 0, 108 + pulse * 68, 0, 2 * Math.PI);
@@ -231,6 +231,16 @@ function phone(p: Pen, view: ReturnType<typeof frame>, cut: Cut) {
     }
   }
   p.restore();
+}
+
+function phone(p: Pen, view: ReturnType<typeof frame>, cut: Cut) {
+  const { W, tall, t, progress } = view;
+  const choice = cut === "chooseCall";
+  const cx = choice && !tall ? W * 0.253 : W / 2;
+  const y = choice && tall ? 207 : 322;
+  const width = Math.min(choice && !tall ? W * 0.419 : W * 0.86, 890);
+  const size = Math.min(1, width / 560);
+  handset(p, cx, y, size, cut === "phoneRing" ? progress : undefined);
   const wy = y + size * 245;
   if (cut === "livePhone") labeledWave(p, cx, wy, width, live, t);
   else {
@@ -267,6 +277,15 @@ function video(p: Pen, t: number) {
   p.beginPath();
   p.arc(712, 535, 6, 0, Math.PI * 2);
   p.fill();
+}
+
+export function questionMark(p: Pen) {
+  p.lineWidth = 4;
+  p.stroke(
+    new Path2D(
+      "M1127 680 C1129 653 1169 659 1158 682 Q1155 688 1143 692 L1141 704 M1140 716 l-1 2",
+    ),
+  );
 }
 
 export function draw4(p: Pen, art: Art, cut: Cut, ms: number, reduced: boolean, pick?: Poster) {
@@ -322,12 +341,7 @@ export function draw4(p: Pen, art: Art, cut: Cut, ms: number, reduced: boolean, 
     p.lineCap = "round";
     p.strokeStyle = p.fillStyle = "#e4d5bc";
     if (cut === "namesQuestion") {
-      p.lineWidth = 4;
-      p.stroke(
-        new Path2D(
-          "M1127 680 C1129 653 1169 659 1158 682 Q1155 688 1143 692 L1141 704 M1140 716 l-1 2",
-        ),
-      );
+      questionMark(p);
     } else if (!names) {
       p.lineWidth = 9;
       p.stroke(new Path2D("M971 363 L993 227 L1112 198 L1091 327 M990 250 L1108 222"));

@@ -20,6 +20,7 @@ const Dot2 = lazy(() => import("@/dot/Dot2"));
 const Dot3 = lazy(() => import("@/dot/Dot3"));
 const Dot4 = lazy(() => import("@/dot/Dot4"));
 const Dot5 = lazy(() => import("@/dot/Dot5"));
+const Dot6 = lazy(() => import("@/dot/Dot6"));
 
 const HOME = { title: "하루와 사라진 이름", Page: RaiseDot };
 const PAGES: Record<string, { title: string; Page: ComponentType }> = {
@@ -34,6 +35,7 @@ const PAGES: Record<string, { title: string; Page: ComponentType }> = {
   "/dot3": { title: "하루와 사라진 이름 · 3장 반딧불", Page: Dot3 },
   "/dot4": { title: "하루와 사라진 이름 · 4장 목소리", Page: Dot4 },
   "/dot5": { title: "하루와 사라진 이름 · 5장 17시 17분", Page: Dot5 },
+  "/dot6": { title: "하루와 사라진 이름 · 6장 축제", Page: Dot6 },
   "/ch1": { title: "하루와 사라진 이름 · 1장", Page: Story },
   "/stage1": { title: "하루와 사라진 이름 · 1장 그림책 무대(3D)", Page: Stage1 },
   "/proto2d": { title: "새 이야기 시안 · 2D", Page: Gate2D },

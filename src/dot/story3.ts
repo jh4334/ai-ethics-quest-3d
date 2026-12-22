@@ -271,6 +271,10 @@ export function remember({ step, looked, ...picks }: SecondState, quiet: boolean
   yesterday = picks.find ? { picks, quiet } : undefined;
 }
 
+export function clearYesterday() {
+  yesterday = undefined;
+}
+
 export function start(picks: Yesterday = {}): State {
   return { ...picks, step: picks.find ? "morning" : "recall", looked: [] };
 }

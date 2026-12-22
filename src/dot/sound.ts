@@ -3,6 +3,7 @@ import { cuts as cuts2, lineAt as lineAt2, type Step as Step2 } from "./story2";
 import { lineAt as lineAt3, type Step as Step3 } from "./story3";
 import { cuts as cuts4, lineAt as lineAt4, type Step as Step4 } from "./story4";
 import type { Step as Step5 } from "./story5";
+import type { State as State6 } from "./story6";
 import { doors } from "./layout";
 
 const order = Object.keys(lines) as Step[];
@@ -68,7 +69,7 @@ export function soundtrack() {
   let bus = ac.createGain();
   const pending = new Set<AudioScheduledSourceNode>();
   // 다음 줄에 들어갈 때 앞줄의 예약을 거두고 모든 장에서 같은 안내음을 쓴다.
-  function begin(chapter: 1 | 2 | 3 | 4 | 5) {
+  function begin(chapter: 1 | 2 | 3 | 4 | 5 | 6) {
     const now = ac.currentTime;
     bus.gain.setTargetAtTime(0, now, 0.012);
     for (const source of pending) source.stop(now + 0.065);
@@ -461,12 +462,64 @@ export function soundtrack() {
         break;
     }
   }
+  function play6({ step }: State6) {
+    const { note, rustle, write } = begin(6);
+    switch (step) {
+      case "morning":
+      case "yard": {
+        // 낮게 울리는 화음에 나무 건반 소리를 겹친다. 운동장에서만 조금 가까워진다.
+        const level = step === "yard" ? 1 : 0.65;
+        for (const hz of [196, 246.94, 293.66]) note(hz, 0, 5.2, 0.007 * level, 0.55);
+        for (const [i, hz] of [392, 494, 587, 494, 659, 587, 392].entries()) {
+          const time = 0.19 + 0.43 * i;
+          note(hz, time, 1.6, 0.014 * level, 0.054);
+          note(hz * 2.01, time, 0.68, 0.004 * level, 0.032);
+        }
+        break;
+      }
+      case "cardWrite":
+      case "roster":
+        // 사인펜은 종이를 누르는 낮은 마찰음과 펜촉이 살짝 우는 소리를 함께 낸다.
+        for (const [i, delay] of [0.08, 0.23, 0.41, 0.73, 0.88, 1.06].entries()) {
+          rustle(i % 2 ? 1260 : 930, delay, 0.24, 0.053, 0.048);
+          note(i % 2 ? 680 : 820, delay, 0.18, 0.005, 0.042, 580);
+        }
+        break;
+      case "dotWrite":
+      case "namesWrite":
+      case "originalWrite":
+      case "hang":
+      case "drawFirefly":
+        write(0.08);
+        if (step === "dotWrite" || step === "originalWrite") write(0.86);
+        break;
+      case "dutyBlank":
+        rustle(1150, 0, 0.56, 0.062, 0.18);
+        rustle(2450, 0.16, 0.44, 0.037, 0.12);
+        rustle(590, 0.41, 0.38, 0.07, 0.048);
+        break;
+      case "inbox":
+      case "next":
+      case "vice":
+        // 알림함을 열 때만 작은 소리를 내고, 읽지 않은 줄은 소리 없이 보여 준다.
+        rustle(1460, 0, 0.14, 0.034, 0.018);
+        note(586, 0.04, 0.42, 0.016, 0.05, 698);
+        break;
+      case "ring":
+        for (const delay of [0.04, 1.16]) {
+          note(440, delay, 0.97, 0.018, 0.09);
+          note(480, delay, 0.97, 0.013, 0.09);
+        }
+        break;
+    }
+  }
   return {
     play,
     play2,
     play3,
     play4,
     play5,
+    play6,
     mute(quiet: boolean) {
       master.gain.setTargetAtTime(quiet ? 0 : 1.44, ac.currentTime, 0.022);
     },

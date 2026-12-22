@@ -118,7 +118,39 @@ const chapter5 = {
   hallDusk: "cut/cut_hall_dusk.webp",
   sleeve: "cut/cut_sleeve.webp",
 };
-export const files = { ...chapter1, ...chapter2, ...chapter3, ...chapter4, ...chapter5 };
+const chapter6 = {
+  festLine: "cut/cut_fest_line.webp",
+  festCard: "cut/cut_fest_card.webp",
+  cardWrite: "cut/cut_card_write.webp",
+  solCard: "cut/cut_sol_card.webp",
+  dadKid: "cut/cut_dad_kid.webp",
+  maskMom: "cut/cut_mask_mom.webp",
+  parentAsk: "cut/cut_parent_ask.webp",
+  posterHaru: "cut/cut_poster_haru.webp",
+  artReturn: "cut/cut_art_return.webp",
+  read18: "cut/cut_read18.webp",
+  boxBottom: "cut/cut_box_bottom.webp",
+  traced: "cut/cut_traced.webp",
+  inbox: "cut/cut_inbox.webp",
+  dutyBlank: "cut/cut_duty_blank.webp",
+  minseoPaper: "cut/cut_minseo_paper.webp",
+  pairBack: "cut/cut_pair_back.webp",
+  classScreen: "cut/cut_class_screen.webp",
+  dutyWall: "cut/cut_duty_wall.webp",
+  festYard: "cut/cut_fest_yard.webp",
+  jiwooWave: "cut/cut_jiwoo_wave.webp",
+  haruRun: "cut/cut_haru_run.webp",
+  haruThink: "cut/cut_haru_think.webp",
+  whaleKid: "cut/cut_whale_kid.webp",
+};
+export const files = {
+  ...chapter1,
+  ...chapter2,
+  ...chapter3,
+  ...chapter4,
+  ...chapter5,
+  ...chapter6,
+};
 const shared = [
   "out",
   "kids",
@@ -169,13 +201,23 @@ export const chapter5Pictures: readonly Picture[] = [
   "teacherPhone",
   "sunset",
 ];
+export const chapter6Pictures: readonly Picture[] = [
+  ...(Object.keys(chapter6) as (keyof typeof chapter6)[]),
+  "phoneClip",
+  "teacherPhone",
+  "rosterSign",
+  "twoPapers",
+  "boxOpen",
+  "posterMix",
+  "firefly",
+];
 type Source = HTMLImageElement | HTMLCanvasElement;
 export type Art = {
   original: Record<Picture, Source>;
   soft: Partial<Record<Picture, HTMLCanvasElement>>;
   room: HTMLCanvasElement | undefined;
   others: Partial<Record<Picture, HTMLCanvasElement>>;
-  chapter: 1 | 2 | 3 | 4 | 5;
+  chapter: 1 | 2 | 3 | 4 | 5 | 6;
   disposed: boolean;
   edges: Partial<Record<Picture, HTMLCanvasElement>>;
   dispose: () => void;
@@ -412,6 +454,21 @@ function edgesOf(image: Source, blend: boolean) {
   return p.canvas;
 }
 
+// 금요일 저녁 원화에서 흰 종이를 기준으로 등불의 주황빛만 걷어 낸다.
+function daylight(image: HTMLImageElement) {
+  const p = surface(image.width, image.height);
+  p.drawImage(image, 0, 0);
+  const pixels = p.getImageData(0, 0, image.width, image.height);
+  const data = pixels.data;
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = data[i]! * 0.98;
+    data[i + 1] = data[i + 1]! * 1.08;
+    data[i + 2] = data[i + 2]! * 1.21;
+  }
+  p.putImageData(pixels, 0, 0);
+  return p.canvas;
+}
+
 export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Promise<Art> {
   const original = {} as Art["original"];
   const soft: Art["soft"] = {};
@@ -425,15 +482,21 @@ export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Pro
           ? chapter3Pictures
           : chapter === 4
             ? chapter4Pictures
-            : chapter5Pictures;
+            : chapter === 5
+              ? chapter5Pictures
+              : chapter6Pictures;
   await Promise.all(
     (keys as Picture[]).map(async (key) => {
       const image = new Image();
       image.src = img(files[key]);
       await image.decode();
       signal.throwIfAborted();
+      if (chapter === 6 && (key === "rosterSign" || key === "twoPapers" || key === "boxOpen")) {
+        original[key] = daylight(image);
+        return;
+      }
       original[key] = key === "calm" ? dot(image) : key === "silhouette" ? shadowOf(image) : image;
-      if (chapter === 3 && key === "morning") return;
+      if (chapter === 6 || (chapter === 3 && key === "morning")) return;
       if (faces[key] || key === "gate" || key === "out" || key === "leaf")
         soft[key] = soften(image, faces[key], chapter >= 3);
       if (otherFaces[key]) others[key] = soften(image, otherFaces[key], chapter >= 3);
@@ -441,7 +504,7 @@ export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Pro
   );
   const edges: Art["edges"] = {};
   if (chapter >= 4)
-    for (const key of chapter === 4 ? chapter4Pictures : chapter5Pictures)
+    for (const key of keys as Picture[])
       if (key !== "sunset") edges[key] = edgesOf(original[key], true);
   if (chapter === 3)
     for (const key of Object.keys(chapter3) as (keyof typeof chapter3)[])

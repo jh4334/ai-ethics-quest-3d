@@ -1,0 +1,123 @@
+.dot1 .dot-paper {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 54rem);
+  padding: 0 6%;
+  min-height: min(42dvh, 23rem);
+  display: grid;
+  align-content: center;
+  background:
+    repeating-linear-gradient(transparent 0 47px, #59769440 47px 48px) center 8px / 100% 48px,
+    #fffaf0;
+  color: #293752;
+  font: clamp(1.85rem, 3vw, 2.6rem)/48px var(--hand);
+  box-shadow:
+    0 4px #cabb98,
+    0 7px #f4e6c6,
+    0 20px 45px #04091844;
+}
+.dot1 .dot-paper div {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.dot1 .dot-paper input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0 4px;
+  font: inherit;
+  color: inherit;
+  background: #ffffff8c;
+  border: none;
+  border-bottom: 2px solid #394d6c;
+  border-radius: 0;
+}
+.dot1 .dot-paper .pg-opt {
+  background: #142944;
+  font:
+    bold clamp(1rem, 1.5vw, 1.2rem)/1.35 "Gowun Dodum",
+    sans-serif;
+  margin-left: 0.65em;
+  min-height: 48px;
+  width: 10em;
+  padding: 8px;
+}
+.dot1[data-testid="dot6"] .dot-ending {
+  padding-block: 1rem;
+}
+.dot1[data-testid="dot6"] .dot-ending > div {
+  width: min(100%, 68rem);
+}
+.dot1[data-testid="dot6"] .dot-flow {
+  --flow-gap: clamp(3px, 0.65vh, 10px);
+  gap: var(--flow-gap);
+  grid-auto-rows: auto;
+  font-size: clamp(1rem, 1.8vh, 1.22rem);
+}
+.dot1[data-testid="dot6"] .dot-flow div + div dt::before {
+  height: calc(100% + var(--flow-gap) - 2em);
+}
+.dot1[data-testid="dot6"] .dot-flow dd {
+  min-height: 2.12em;
+  line-height: 1.22;
+  padding: 0.2em 0.4em;
+}
+.dot1[data-testid="dot6"] .dot-flow [aria-hidden] {
+  flex: 0 0 16%;
+}
+.dot1[data-testid="dot6"] :is(.dot-flow, .dot-promises, .dot-actions, .dot-ending h2) {
+  margin-top: 1.2vh;
+}
+.dot1 .dot-promises {
+  text-align: center;
+  line-height: 1.45;
+  font-size: clamp(1.05rem, 2.3vh, 1.3rem);
+}
+.dot1 .dot-promises p + p {
+  font: clamp(1.7rem, 3.8vh, 2.6rem)/1.1 var(--hand);
+  color: #ffebbf;
+  white-space: pre-wrap;
+}
+.dot1[data-testid="dot6"] .dot-ending ol {
+  font-size: clamp(1.05rem, 2.3vh, 1.3rem);
+  line-height: 1.4;
+}
+.dot1[data-testid="dot6"] .dot-ending li + li {
+  margin-top: 0.15em;
+}
+.dot1[data-testid="dot6"] .dot-actions button {
+  min-height: 48px;
+}
+@media (max-width: 700px) {
+  .dot1 .dot-paper {
+    min-height: 196px;
+    padding: 1.25rem;
+  }
+  .dot1 .dot-paper .pg-opt {
+    width: 7em;
+    margin-left: 6px;
+  }
+  .dot1[data-testid="dot6"] .dot-ending {
+    height: calc(100% - 56px);
+    padding-top: 0.5rem;
+  }
+  .dot1 .dot-paper input {
+    font-size: 1.32rem;
+  }
+  .dot1[data-testid="dot6"] .dot-flow dt {
+    flex-basis: 3.2em;
+  }
+  .dot1[data-testid="dot6"] .dot-flow [aria-hidden] {
+    flex-basis: 8%;
+  }
+  .dot1[data-testid="dot6"] .dot-flow dd {
+    min-height: 2.8em;
+  }
+  .dot1[data-testid="dot6"] .dot-actions {
+    margin-top: 1.3rem;
+    gap: 0.5rem;
+  }
+}
