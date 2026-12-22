@@ -142,10 +142,11 @@
 .dot1 .dot-actions button {
   margin: 0;
 }
-.dot1:is([data-testid="dot2"], [data-testid="dot3"], [data-testid="dot4"]) .dot-flow {
+.dot1:is([data-testid="dot2"], [data-testid="dot3"], [data-testid="dot4"], [data-testid="dot5"])
+  .dot-flow {
   grid-auto-rows: auto;
 }
-.dot1:is([data-testid="dot3"], [data-testid="dot4"]) .dot-flow dt {
+.dot1:is([data-testid="dot3"], [data-testid="dot4"], [data-testid="dot5"]) .dot-flow dt {
   flex-basis: 3.2em;
 }
 /* 다섯 줄이 되는 3장은 낮은 가로 화면에서도 단추까지 한 번에 보이게 한다. */
@@ -162,33 +163,42 @@
   }
 }
 
-/* 4장까지 함께 읽은 경우 일곱 줄과 질문, 다시 시작 단추를 한 화면에 둔다. */
+/* 4·5장에는 앞 장에서 고른 것까지 일곱 줄 또는 여덟 줄이 들어간다. */
 @media (max-width: 700px) {
-  .dot1[data-testid="dot4"] .dot-ending {
+  .dot1:is([data-testid="dot4"], [data-testid="dot5"]) .dot-ending {
     height: calc(100% - 56px);
     padding-top: 0.5rem;
   }
 }
 @media (min-width: 701px) and (max-height: 900px) {
-  .dot1[data-testid="dot4"] .dot-ending {
+  .dot1:is([data-testid="dot4"], [data-testid="dot5"]) .dot-ending {
     padding-block: 1rem;
   }
-  .dot1[data-testid="dot4"] .dot-flow {
-    gap: 0.85vh;
+  .dot1:is([data-testid="dot4"], [data-testid="dot5"]) .dot-flow {
+    --flow-gap: 0.85vh;
+    gap: var(--flow-gap);
     font-size: clamp(1rem, 1.32vw, 1.125rem);
   }
-  .dot1[data-testid="dot4"] .dot-flow div + div dt::before {
-    height: calc(100% + 0.85vh - 2em);
+  .dot1:is([data-testid="dot4"], [data-testid="dot5"]) .dot-flow div + div dt::before {
+    height: calc(100% + var(--flow-gap) - 2em);
   }
-  .dot1[data-testid="dot4"] .dot-flow dd {
+  .dot1:is([data-testid="dot4"], [data-testid="dot5"]) .dot-flow dd {
     min-height: 2.8em;
     line-height: 1.28;
     padding-block: 0.16em;
   }
-  .dot1[data-testid="dot4"] :is(.dot-flow, .dot-actions, .dot-ending h2) {
+  .dot1:is([data-testid="dot4"], [data-testid="dot5"])
+    :is(.dot-flow, .dot-actions, .dot-ending h2) {
     margin-top: 1.5vh;
   }
-  .dot1[data-testid="dot4"] .dot-ending ol {
+  .dot1:is([data-testid="dot4"], [data-testid="dot5"]) .dot-ending ol {
     font-size: clamp(1.05rem, 1.45vw, 1.25rem);
+  }
+  .dot1[data-testid="dot5"] .dot-flow {
+    --flow-gap: 0.65vh;
+    font-size: 1rem;
+  }
+  .dot1[data-testid="dot5"] .dot-flow dd {
+    min-height: 2.5em;
   }
 }

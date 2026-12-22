@@ -241,7 +241,7 @@ function phone(p: Pen, view: ReturnType<typeof frame>, cut: Cut) {
 }
 
 // 이름표와 손글씨는 화면을 확대할 때도 원화의 자리를 따라간다.
-function onPaper(p: Pen, f: { left: number; top: number; h: number }) {
+export function onPaper(p: Pen, f: { left: number; top: number; h: number }) {
   p.save();
   p.translate(f.left, f.top);
   p.scale(f.h / 900, f.h / 900);

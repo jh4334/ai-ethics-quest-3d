@@ -97,7 +97,28 @@ const chapter4 = {
   eveningHome: "cut/cut_evening_home.webp",
   drawer: "cut/cut_drawer.webp",
 };
-export const files = { ...chapter1, ...chapter2, ...chapter3, ...chapter4 };
+const chapter5 = {
+  counsel: "cut/cut_counsel.webp",
+  counselWarm: "cut/cut_counsel_warm.webp",
+  gymLight: "cut/cut_gym_light.webp",
+  storeEnter: "cut/cut_store_enter.webp",
+  boxOpen: "cut/cut_box_open.webp",
+  boxTop: "cut/cut_box_top.webp",
+  officerAway: "cut/cut_officer_away.webp",
+  minseoSleeve: "cut/cut_minseo_sleeve.webp",
+  officeGrab: "cut/cut_office_grab.webp",
+  officeClick: "cut/cut_office_click.webp",
+  officeDoor: "cut/cut_office_door.webp",
+  teacherScreen: "cut/cut_teacher_screen.webp",
+  twoPapers: "cut/cut_two_papers.webp",
+  rosterSign: "cut/cut_roster_sign.webp",
+  palmHall: "cut/cut_palm_hall.webp",
+  returned: "cut/cut_return.webp",
+  minseoFar: "cut/cut_minseo_far.webp",
+  hallDusk: "cut/cut_hall_dusk.webp",
+  sleeve: "cut/cut_sleeve.webp",
+};
+export const files = { ...chapter1, ...chapter2, ...chapter3, ...chapter4, ...chapter5 };
 const shared = [
   "out",
   "kids",
@@ -138,13 +159,23 @@ export const chapter4Pictures: readonly Picture[] = [
   "firefly",
   "sunset",
 ];
+export const chapter5Pictures: readonly Picture[] = [
+  ...(Object.keys(chapter5) as (keyof typeof chapter5)[]),
+  "glassSun",
+  "hall3",
+  "lockDoor",
+  "minseo",
+  "notebook",
+  "teacherPhone",
+  "sunset",
+];
 type Source = HTMLImageElement | HTMLCanvasElement;
 export type Art = {
   original: Record<Picture, Source>;
   soft: Partial<Record<Picture, HTMLCanvasElement>>;
   room: HTMLCanvasElement | undefined;
   others: Partial<Record<Picture, HTMLCanvasElement>>;
-  chapter: 1 | 2 | 3 | 4;
+  chapter: 1 | 2 | 3 | 4 | 5;
   disposed: boolean;
   edges: Partial<Record<Picture, HTMLCanvasElement>>;
   dispose: () => void;
@@ -166,6 +197,9 @@ export const pupils: Oval[] = [
 ];
 // 같은 원화에서도 지금 말하는 사람과 옆 사람의 초점을 따로 맞춘다.
 const otherFaces: Partial<Record<Picture, Oval[]>> = {
+  counsel: [face(1090, 270, 62, 72)],
+  counselWarm: [face(1032, 294, 99, 109)],
+  storeEnter: [face(1133, 288, 29, 32)],
   studio: [face(1214, 300, 100, 96)],
   seojunSorry: [face(979, 329, 133, 151)],
   morning: [
@@ -182,6 +216,11 @@ const otherFaces: Partial<Record<Picture, Oval[]>> = {
 // 1600×900 원화에서 눈썹 위(315)부터 턱 끝(682)까지 흐림의 안쪽에 둔다.
 const minseo: Oval[] = [[0.485, 0.522, 0.187, 0.287]];
 const faces: Partial<Record<Picture, Oval[]>> = {
+  counsel: [face(550, 271, 66, 80)],
+  counselWarm: [face(615, 293, 85, 97)],
+  gymLight: [face(789, 179, 31, 37)],
+  storeEnter: [face(1262, 182, 32, 35)],
+  minseoSleeve: [face(792, 289, 207, 163)],
   studio: [face(829, 345, 99, 105)],
   seojun: [face(839, 443, 254, 247)],
   jiwooTurn: [face(868, 425, 250, 228)],
@@ -384,7 +423,9 @@ export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Pro
         ? [...Object.keys(chapter2), ...shared]
         : chapter === 3
           ? chapter3Pictures
-          : chapter4Pictures;
+          : chapter === 4
+            ? chapter4Pictures
+            : chapter5Pictures;
   await Promise.all(
     (keys as Picture[]).map(async (key) => {
       const image = new Image();
@@ -399,8 +440,8 @@ export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Pro
     }),
   );
   const edges: Art["edges"] = {};
-  if (chapter === 4)
-    for (const key of chapter4Pictures)
+  if (chapter >= 4)
+    for (const key of chapter === 4 ? chapter4Pictures : chapter5Pictures)
       if (key !== "sunset") edges[key] = edgesOf(original[key], true);
   if (chapter === 3)
     for (const key of Object.keys(chapter3) as (keyof typeof chapter3)[])
@@ -426,7 +467,7 @@ export async function loadArt(signal: AbortSignal, chapter: Art["chapter"]): Pro
     "lockDoor",
     "notebook",
   ] as const)
-    if (original[key]) edges[key] = edgesOf(original[key], chapter !== 1);
+    if (original[key] && !edges[key]) edges[key] = edgesOf(original[key], chapter !== 1);
   const room = chapter >= 3 ? undefined : soften(original.infirmary);
   return {
     chapter,

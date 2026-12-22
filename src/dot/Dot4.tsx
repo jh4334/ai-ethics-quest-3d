@@ -3,6 +3,7 @@ import { Ending } from "./Ending";
 import { Player, type Draw } from "./Player";
 import { draw4 } from "./film4";
 import { posters } from "./story3";
+import { remember } from "./story5";
 import {
   advance,
   calls,
@@ -65,7 +66,17 @@ export default function Dot4() {
       next={next}
       draw={draw}
       play={(sound) => sound.play4(step)}
-      ending={() => <Ending chapter={4} state={state} next={next} />}
+      ending={(quiet) => (
+        <Ending
+          chapter={4}
+          state={state}
+          next={next}
+          onContinue={() => {
+            remember(state, quiet);
+            window.location.hash = "#/dot5";
+          }}
+        />
+      )}
     />
   );
 }

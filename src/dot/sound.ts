@@ -2,6 +2,7 @@ import { lineAt, lines, cuts, historySteps, type Step } from "./story";
 import { cuts as cuts2, lineAt as lineAt2, type Step as Step2 } from "./story2";
 import { lineAt as lineAt3, type Step as Step3 } from "./story3";
 import { cuts as cuts4, lineAt as lineAt4, type Step as Step4 } from "./story4";
+import type { Step as Step5 } from "./story5";
 import { doors } from "./layout";
 
 const order = Object.keys(lines) as Step[];
@@ -67,7 +68,7 @@ export function soundtrack() {
   let bus = ac.createGain();
   const pending = new Set<AudioScheduledSourceNode>();
   // 다음 줄에 들어갈 때 앞줄의 예약을 거두고 모든 장에서 같은 안내음을 쓴다.
-  function begin(chapter: 1 | 2 | 3 | 4) {
+  function begin(chapter: 1 | 2 | 3 | 4 | 5) {
     const now = ac.currentTime;
     bus.gain.setTargetAtTime(0, now, 0.012);
     for (const source of pending) source.stop(now + 0.065);
@@ -380,11 +381,92 @@ export function soundtrack() {
         break;
     }
   }
+  function play5(step: Step5) {
+    // 줄을 넘길 때 앞의 소리를 거둔다. 민서가 말하는 동안과 이름을 읽는 자리에는
+    // 배경음을 두지 않고, 세 기준을 고른 뒤에는 같은 안내음만 들린다.
+    const { note, signal, rustle, birds, write } = begin(5);
+    switch (step) {
+      case "morning":
+        birds();
+        break;
+      case "schedule":
+      case "store":
+      case "five":
+      case "failed":
+      case "zero":
+      case "reason":
+      case "separate":
+      case "question":
+      case "gateCount":
+      case "appCount":
+      case "formCount":
+      case "sent":
+      case "confirmed":
+        signal("화면");
+        break;
+      case "unverified":
+        signal("도트");
+        break;
+      case "enter":
+      case "office":
+      case "hall":
+      case "night":
+        rustle(285, 0, 4.2, 0.014, 1.1);
+        break;
+      case "open":
+        // 골판지 뚜껑 두 쪽이 비비며 접히고, 끝이 상자 옆면에 닿는다.
+        rustle(465, 0, 0.95, 0.11, 0.22);
+        rustle(1470, 0.12, 0.55, 0.042, 0.12);
+        rustle(655, 0.41, 0.87, 0.085, 0.28);
+        rustle(310, 0.81, 0.32, 0.092, 0.025);
+        break;
+      case "buried":
+        // 먼 망치 소리 사이에 작은 전화벨이 묻힌다.
+        for (const delay of [0.16, 1.04]) {
+          note(440, delay, 0.86, 0.007, 0.09);
+          note(554, delay, 0.73, 0.005, 0.08);
+        }
+        for (const delay of [0.09, 0.37, 1.15, 1.49]) {
+          rustle(1220, delay, 0.33, 0.074, 0.014);
+          note(275, delay, 0.28, 0.021, 0.012, 164);
+          note(814, delay, 0.56, 0.009, 0.02);
+        }
+        break;
+      case "footsteps":
+        for (const [i, delay] of [0, 0.43, 0.96, 1.42, 1.97].entries()) {
+          const distance = 0.62 ** i;
+          rustle(660 - i * 66, delay, 0.5, 0.067 * distance, 0.065);
+          note(i % 2 ? 139 : 152, delay + 0.045, 0.41, 0.028 * distance, 0.028, 89);
+        }
+        break;
+      case "popup":
+        note(659, 0, 0.51, 0.022, 0.04);
+        note(494, 0.12, 0.6, 0.019, 0.054);
+        break;
+      case "click":
+        rustle(2450, 0, 0.064, 0.07, 0.004);
+        note(580, 0, 0.07, 0.018, 0.004, 245);
+        rustle(1550, 0.057, 0.068, 0.045, 0.005);
+        break;
+      case "sign":
+        write(0.07);
+        write(0.94);
+        break;
+      case "palmHall":
+        note(125, 0, 2.68, 0.036, 1.58, 169);
+        note(250, 0, 2.65, 0.011, 1.58, 338);
+        break;
+      case "none":
+        note(758, 0, 0.22, 0.017, 0.027);
+        break;
+    }
+  }
   return {
     play,
     play2,
     play3,
     play4,
+    play5,
     mute(quiet: boolean) {
       master.gain.setTargetAtTime(quiet ? 0 : 1.44, ac.currentTime, 0.022);
     },

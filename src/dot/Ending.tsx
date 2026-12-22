@@ -2,6 +2,7 @@ import { lines, records, rules, secrets, type State } from "./story";
 import { lines as lines2, finds, type State as State2 } from "./story2";
 import { lines as lines3, posters, type State as State3 } from "./story3";
 import { calls, labels, lines as lines4, type State as State4 } from "./story4";
+import { bases, lines as lines5, type State as State5 } from "./story5";
 import "./ending.css";
 
 export function Ending({
@@ -10,8 +11,8 @@ export function Ending({
   next,
   onContinue,
 }: {
-  chapter?: 1 | 2 | 3 | 4;
-  state: State | State2 | State3 | State4;
+  chapter?: 1 | 2 | 3 | 4 | 5;
+  state: State | State2 | State3 | State4 | State5;
   next: () => void;
   onContinue?: () => void;
 }) {
@@ -43,16 +44,23 @@ export function Ending({
     ...(chapter >= 3
       ? [{ label: "포스터", options: posters, pick: "poster" in state ? state.poster : undefined }]
       : []),
-    ...(chapter === 4
+    ...(chapter >= 4
       ? [
           { label: "표시", options: labels, pick: "label" in state ? state.label : undefined },
           { label: "전화", options: calls, pick: "call" in state ? state.call : undefined },
         ]
       : []),
-  ];
-  const title = { 1: lines.end.text, 2: lines2.end.text, 3: lines3.end.text, 4: lines4.end.text }[
-    chapter
-  ];
+    ...(chapter === 5
+      ? [{ label: "기준", options: bases, pick: "basis" in state ? state.basis : undefined }]
+      : []),
+  ].filter((row) => chapter !== 5 || row.pick);
+  const title = {
+    1: lines.end.text,
+    2: lines2.end.text,
+    3: lines3.end.text,
+    4: lines4.end.text,
+    5: lines5.end.text,
+  }[chapter];
   const summary = step === "summary";
   return (
     <section className="dot-ending">
@@ -106,12 +114,19 @@ export function Ending({
                   싶나요?
                 </li>
               </ol>
-            ) : (
+            ) : chapter === 4 ? (
               <ol>
                 <li>
                   할머니가 듣고 싶어 하셔도, 하루가 하지 않은 말을 하루 목소리로 들려 드려도 될까요?
                 </li>
                 <li>아는 사람 목소리로 이상한 말을 들었어요. 무엇부터 확인할까요?</li>
+              </ol>
+            ) : (
+              <ol>
+                <li>
+                  내가 고른 기록이 없어도 우리 학교에 다니는 아이가 있을까요? 어떤 일이 있었을까요?
+                </li>
+                <li>선생님은 승인을 눌렀어요. 무엇까지 봐야 '확인했다'고 할 수 있을까요?</li>
               </ol>
             )}
           </>
