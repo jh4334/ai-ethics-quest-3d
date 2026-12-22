@@ -154,7 +154,7 @@ function onWall(p: Pen, art: Art, { W, M, tall, shot, progress }: View, state: S
   const { step, poster: pick = "dot", sign } = state;
   const choice = step === "chooseSign",
     hang = step === "hang";
-  const wide = ["poster", "whaleChild", "childAsk", "pretty", "words"].includes(step);
+  const wide = ["poster", "whaleChild", "pretty", "words"].includes(step);
   const scale = 354 / 1200;
   const names = pick === "names",
     dot = pick === "dot";
@@ -199,6 +199,18 @@ function onWall(p: Pen, art: Art, { W, M, tall, shot, progress }: View, state: S
   }
   p.translate(780, 305);
   p.scale(scale, scale);
+  // 세로 액자 안쪽을 포스터 바탕색으로 채워 한 장의 세로 포스터로 보이게 한다.
+  p.fillStyle = "#0c2039";
+  p.fillRect(0, -407, 1200, 1630);
+  if (pick !== "words") {
+    p.fillStyle = "#f4faff";
+    p.textAlign = "center";
+    p.textBaseline = "middle";
+    p.font = "bold 152" + type;
+    p.fillText("가을 축제", 600, -205);
+    p.font = "600 84" + type;
+    p.fillText("토요일 10시", 600, 1150);
+  }
   poster(p, art, pick, 0, 0, 1200, 736);
   p.strokeStyle = p.fillStyle = "#e4d5bc";
   p.lineCap = "round";
@@ -217,7 +229,7 @@ function onWall(p: Pen, art: Art, { W, M, tall, shot, progress }: View, state: S
     pencil(p, "하루 그림에서 왔어요.", 923, 418, 46, 373, writing ? progress(0.82, 0.75) : 1);
   }
   if (step === "originalWrite") {
-    p.fillStyle = "#454454";
+    p.fillStyle = "#fff9dd";
     pencil(p, "그린 사람: 하루. 고른 사람도 하루.", 600, 823, 60, 994, progress(1.61));
   }
   p.restore();
@@ -483,7 +495,6 @@ export function draw6(p: Pen, art: Art, cut: Cut, ms: number, reduced: boolean, 
     case "words":
     case "dotWrite":
     case "whaleChild":
-    case "childAsk":
     case "namesWrite":
     case "questionMark":
     case "namesLeave":
@@ -491,6 +502,9 @@ export function draw6(p: Pen, art: Art, cut: Cut, ms: number, reduced: boolean, 
     case "pretty":
     case "hang":
       onWall(p, art, view, state);
+      break;
+    case "childAsk":
+      shot("whaleKid", fit(1000, 1.55), 0.5, 0.454, 414);
       break;
     case "artReturn":
       shot("artReturn", fit(1000, 1.08), 0.504, 0.484, 413);
