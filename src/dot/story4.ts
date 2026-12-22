@@ -441,6 +441,10 @@ export function remember({ step, looked, ...picks }: ThirdState, quiet: boolean)
   yesterday = picks.poster ? { picks, quiet } : undefined;
 }
 
+export function clearYesterday() {
+  yesterday = undefined;
+}
+
 export function start(picks: Yesterday = {}): State {
   return { ...picks, step: picks.poster ? "morning" : "recall", looked: [] };
 }

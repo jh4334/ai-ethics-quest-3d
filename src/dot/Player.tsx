@@ -24,6 +24,7 @@ type Props<Cut extends string> = {
   act: boolean;
   looked: readonly string[];
   options: Record<string, string> | null;
+  children?: ReactNode;
   initialQuiet?: boolean | undefined;
   ending: (quiet: boolean) => ReactNode;
   next: (id?: string) => void;
@@ -38,6 +39,7 @@ export function Player<Cut extends string>({
   act,
   looked,
   options,
+  children,
   initialQuiet,
   ending,
   next,
@@ -94,7 +96,7 @@ export function Player<Cut extends string>({
       return;
     }
     main
-      .querySelector<HTMLElement>(".dot-panel, .s1-desk button:enabled")
+      .querySelector<HTMLElement>(".dot-panel, .s1-desk input, .s1-desk button:enabled")
       ?.focus({ preventScroll: true });
     if (sound.current) play(sound.current);
     else if (step === "morning") unlock();
@@ -165,6 +167,7 @@ export function Player<Cut extends string>({
       onClickCapture={unlock}
       onPointerDown={unlock}
       onKeyDown={(event) => {
+        if (event.target instanceof HTMLInputElement) return;
         if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
       }}
     >
@@ -198,7 +201,8 @@ export function Player<Cut extends string>({
               </svg>
             </button>
             <div className="s1-desk" aria-live="polite">
-              {step === "look" && chapter === 1 ? (
+              {children}
+              {step === "write" ? null : step === "look" && chapter === 1 ? (
                 <div className="dot-look">
                   <p>{text}</p>
                   {(Object.keys(spots) as Spot[]).map((id) => {

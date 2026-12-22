@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Ending } from "./Ending";
 import { Player, type Draw } from "./Player";
 import { draw5 } from "./film5";
+import { remember } from "./story6";
 import {
   advance,
   bases,
@@ -56,7 +57,17 @@ export default function Dot5() {
       next={next}
       draw={draw}
       play={(sound) => sound.play5(step)}
-      ending={() => <Ending chapter={5} state={state} next={next} />}
+      ending={(quiet) => (
+        <Ending
+          chapter={5}
+          state={state}
+          next={next}
+          onContinue={() => {
+            remember(state, quiet);
+            window.location.hash = "#/dot6";
+          }}
+        />
+      )}
     />
   );
 }

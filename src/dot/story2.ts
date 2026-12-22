@@ -303,6 +303,10 @@ export function remember({ rule, record, secret }: Yesterday, quiet: boolean) {
   yesterday = rule && record && secret ? { picks: { rule, record, secret }, quiet } : undefined;
 }
 
+export function clearYesterday() {
+  yesterday = undefined;
+}
+
 export function start(picks: Yesterday = {}): State {
   return { ...picks, step: picks.rule ? "morning" : "recall", looked: [] };
 }

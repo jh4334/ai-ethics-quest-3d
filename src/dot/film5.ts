@@ -8,8 +8,18 @@ type View = ReturnType<typeof frame>;
 const type = 'px "Malgun Gothic", sans-serif';
 const hand = 'px "Nanum Pen Script", "Gungsuh", cursive';
 
+// 사진이 없는 이름표에는 두 장 모두 같은 동그라미를 쓴다.
+export function nameCircle(p: Pen, x: number, r: number) {
+  const g = p.createRadialGradient(x, 0, 0, x, 0, r);
+  g.addColorStop(0, "#c6eafab5");
+  g.addColorStop(0.53, "#b6d9eb99");
+  g.addColorStop(1, "#bce9ff00");
+  p.fillStyle = g;
+  p.fillRect(x - r, -r, r * 2, r * 2);
+}
+
 // 오른쪽 위의 작은 글씨는 소리 단추 아래에 둔다. 두 단추 모두 캔버스 속 그림이다.
-function recommendation(p: Pen, { W, M, tall, progress }: View, cut: Cut) {
+export function recommendation(p: Pen, { W, M, tall, progress }: View, cut: Cut) {
   const near = cut === "recommendNear";
   const w = Math.min(near ? 1140 : 830, W * (near ? 0.9 : 0.78));
   const h = w * 0.266;
@@ -34,7 +44,13 @@ function recommendation(p: Pen, { W, M, tall, progress }: View, cut: Cut) {
   p.restore();
 }
 
-function nameList(p: Pen, view: View, cut: Cut, basis: Basis) {
+export function nameList(
+  p: Pen,
+  view: View,
+  cut: Cut,
+  basis: Basis,
+  highlight?: readonly number[],
+) {
   const { tall, W, M, progress } = view;
   const choice = cut === "chooseBasis";
   const bottom = cut === "namesBottom";
@@ -76,7 +92,13 @@ function nameList(p: Pen, view: View, cut: Cut, basis: Basis) {
     }
     p.translate(slide, leaving ? y + 61 * drop : y + (to - y) * settle);
     p.scale(scale, scale);
-    p.globalAlpha = leaving ? 1 - drop : near && !jiho ? 0.44 : 1;
+    p.globalAlpha = leaving
+      ? 1 - drop
+      : near && !jiho
+        ? 0.44
+        : highlight && !highlight.includes(i)
+          ? 0.32
+          : 1;
     p.beginPath();
     p.roundRect(-w / 2, -h / 2, w, h, 7);
     p.fillStyle = jiho ? "#265175" : "#143554";
@@ -88,12 +110,7 @@ function nameList(p: Pen, view: View, cut: Cut, basis: Basis) {
     const start = -w / 2;
     const x = start + width * (0.17 - 0.064 * settle);
     const r = Math.min(h * 0.48, font * 1.02);
-    const g = p.createRadialGradient(x, 0, 0, x, 0, r);
-    g.addColorStop(0, "#c6eafab5");
-    g.addColorStop(0.53, "#b6d9eb99");
-    g.addColorStop(1, "#bce9ff00");
-    p.fillStyle = g;
-    p.fillRect(x - r, -r, r * 2, r * 2);
+    nameCircle(p, x, r);
     p.fillStyle = "#b9dced";
     p.font = font * 0.87 + type;
     p.fillText(student.grade + "학년", x + width * (0.248 - 0.068 * settle), 0);
