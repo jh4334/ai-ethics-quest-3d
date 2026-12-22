@@ -141,7 +141,6 @@ const chapter6 = {
   jiwooWave: "cut/cut_jiwoo_wave.webp",
   haruRun: "cut/cut_haru_run.webp",
   haruThink: "cut/cut_haru_think.webp",
-  whaleKid: "cut/cut_whale_kid.webp",
 };
 export const files = {
   ...chapter1,
@@ -210,6 +209,7 @@ export const chapter6Pictures: readonly Picture[] = [
   "boxOpen",
   "posterMix",
   "firefly",
+  "whaleKid",
 ];
 type Source = HTMLImageElement | HTMLCanvasElement;
 export type Art = {

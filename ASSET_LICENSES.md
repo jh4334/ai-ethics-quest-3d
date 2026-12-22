@@ -31,7 +31,7 @@
 - 미술실과 그림, 합창 연습 6장 — `cut_{firefly,poster_mix,firefly_back,artroom,drawings,choir}.webp`
 - 복도와 교문, 확인서 7장 — `cut_{hall_screen,hall_pass,whale_kid,jiwoo_listen,gate_teacher,dad_copy,copy_read}.webp`
 
-「도트가 된 하루」 4장 「목소리」(`#/dot4`)의 `public/haru/cut/` 그림 23장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
+「도트가 된 하루」 4장 「목소리」(`#/dot4`)의 `public/haru/cut/` 그림 22장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
 
 - 방송실과 학교, 영상 9장 — `cut_{studio,seojun,jiwoo_turn,speaker,lunch_line,button,bags,seojun_sorry,phone_clip}.webp`
 - 스케치북과 복도, 방송실과 교문 7장 — `cut_{kid_draw,run,stop,button_free,gate_leave,jiwoo_think,seojun_worry}.webp`
@@ -43,7 +43,7 @@
 - 교무실과 서류 6장 — `cut_{office_grab,office_click,office_door,teacher_screen,two_papers,roster_sign}.webp`
 - 복도와 돌아온 하루 3장 — `cut_{palm_hall,return,minseo_far}.webp`
 
-「도트가 된 하루」 6장 「축제」(`#/dot6`)의 `public/haru/cut/` 그림 23장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
+「도트가 된 하루」 6장 「축제」(`#/dot6`)의 `public/haru/cut/` 그림 22장은 Codex의 이미지 생성 기능으로 만들었다. OpenAI 이용약관의 생성 결과물 조건을 따른다.
 
 - 교문과 이름표, 교무실과 포스터 9장 — `cut_{fest_line,fest_card,card_write,sol_card,dad_kid,mask_mom,parent_ask,poster_haru,art_return}.webp`
 - 서류와 알림함, 교실과 당번표 9장 — `cut_{read18,box_bottom,traced,inbox,duty_blank,minseo_paper,pair_back,class_screen,duty_wall}.webp`

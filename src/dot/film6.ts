@@ -504,7 +504,7 @@ export function draw6(p: Pen, art: Art, cut: Cut, ms: number, reduced: boolean, 
       onWall(p, art, view, state);
       break;
     case "childAsk":
-      shot("whaleKid", fit(1000, 1.55), 0.5, 0.454, 414);
+      shot("whaleKid", fit(1000, 1.24), 0.497, 0.441, 394);
       break;
     case "artReturn":
       shot("artReturn", fit(1000, 1.08), 0.504, 0.484, 413);
