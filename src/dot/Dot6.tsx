@@ -71,6 +71,7 @@ function Paper({ onDone }: { onDone?: (text: string) => void }) {
               data-testid="write"
               aria-label={lines.write.text}
               maxLength={20}
+              placeholder="스무 자까지"
               autoComplete="off"
               spellCheck={false}
               enterKeyHint="done"

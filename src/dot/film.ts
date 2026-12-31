@@ -751,7 +751,8 @@ export function draw(
       hallH,
     );
     const available = choice && !tall ? W * 0.51 : W;
-    const size = Math.min(668, available * 0.728);
+    // 세로 화면의 선택지 위에서는 머리와 이름표가 잘리지 않을 만큼만 키운다.
+    const size = Math.min(choice && tall ? 412 : 668, available * 0.728);
     const foot = choice && tall ? 468 : tall ? 742 : 826;
     const bright = cut === "send";
     const shift = cut === "guide" ? progress(2.2) : 0;

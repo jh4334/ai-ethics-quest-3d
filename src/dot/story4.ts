@@ -63,7 +63,7 @@ export const lines = {
   missing: { who: "화면", text: "'여기 있어요' 조각: 없음." },
   unheard: { text: "방송에서 한 적 없는 말은 여기에 없다." },
 
-  look: { text: "" },
+  look: { text: "두 곳만 볼 수 있다." },
   fragments: { who: "화면", text: "안녕하세요 41개. 괜찮아요 2개. 웃음 3개." },
   laugh: { text: "내가 웃은 것까지 있다.", next: "look" },
   seojun: { who: "서준", text: "하루가 안 와도 이걸로 방송할 수 있어!" },

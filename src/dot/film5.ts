@@ -38,9 +38,9 @@ export function recommendation(p: Pen, { W, M, tall, progress }: View, cut: Cut)
   p.font = "600 " + w * 0.084 + type;
   p.fillText("0건 모두 추천", 0, 0);
   p.textAlign = "right";
-  p.font = (tall ? 16 : 21) + type;
-  p.globalAlpha = 0.32 + (cut === "brighten" ? 0.68 * progress(1) : 0);
-  p.fillText("펼쳐 보기", M - (tall ? 30 : 63), -321);
+  p.font = (tall ? 21 : 28) + type;
+  p.globalAlpha = 0.42 + (cut === "brighten" ? 0.58 * progress(1) : 0);
+  p.fillText("펼쳐 보기", M - (tall ? 30 : 63), -304);
   p.restore();
 }
 
@@ -207,6 +207,13 @@ function approvalHistory(p: Pen, { W, M, progress }: View, cut: Cut, basis: Basi
     p.font = "600 " + font * (1 + zoom * 0.16) + type;
     p.fillStyle = "#fff";
     p.fillText("2초.", secondsX, y + (fold ? 26 : 0));
+    if (cut === "approvals") {
+      // 전학 간 아이의 승인은 남긴다. 문·앱 기준 명단에는 한 명, 확인서 기준에는 두 명이 있다.
+      const back = remaining(basis).length - (basis === "form" ? 2 : 1);
+      p.font = "600 " + Math.min(font * 0.8, 28) + type;
+      p.fillStyle = "#ffdc93";
+      p.fillText(index ? "다니는 아이 " + back + "명 승인 취소함" : "승인 취소함", w * 0.5, y - 92);
+    }
     if (!index && cut !== "lastLog") {
       const columns = fold ? 5 : 7;
       const cell = w / columns;

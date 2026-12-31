@@ -63,7 +63,7 @@ export const lines = {
   back: { text: '종이 뒷면에 내 글씨가 있다. "5-2 17번 하루, 9월 3일."' },
   unread: { who: "화면", text: "손글씨: 읽지 못함. 그린 사람: 확인 안 됨." },
 
-  look: { text: "" },
+  look: { text: "두 곳만 볼 수 있다." },
   drawings: { text: "고래, 달리기, 할머니의 손, 비 오는 운동장." },
   search: { text: "포스터에서 찾아본다. 어디에 들어갔는지 모르겠다.", next: "look" },
   teacher: {

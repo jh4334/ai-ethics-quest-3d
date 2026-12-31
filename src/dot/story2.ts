@@ -68,7 +68,7 @@ export const lines = {
   gone: { text: "내 몸이 없다. 말도 못 하는 몸이." },
   nurseCross: { who: "보건 선생님", text: "하루야? 하루야!" },
   gridOff: { who: "화면", text: "찾기 기능을 쓸 수 있습니다." },
-  look: { text: "" },
+  look: { text: "두 곳만 볼 수 있다." },
   cameras: { who: "화면", text: "카메라 42대." },
   gridDoors: {
     text: "교실 앞 복도, 계단, 급식실. 보건실 문, 상담실 문, 화장실 앞까지 있다.",

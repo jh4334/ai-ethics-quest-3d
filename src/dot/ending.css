@@ -202,3 +202,19 @@
     min-height: 2.5em;
   }
 }
+
+/* 고른 것이 많이 쌓여 끝 화면이 길어져도 단추는 늘 아래에 보인다. */
+.dot1.s1:not([data-step="summary"]) .dot-ending {
+  outline: none;
+  padding-bottom: 0;
+}
+.dot1.s1:not([data-step="summary"]) .dot-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 10px 0 max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #0b1a31 12px);
+}
+.dot1.s1 .dot-ending ol + .dot-actions {
+  margin-top: 1.5vh;
+}
