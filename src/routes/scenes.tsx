@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Cine } from "@/haru/cine/Cine";
 import type { Ctx } from "@/haru/cine/scenes";
 import { Link } from "@/link";
-import { RaiseDot } from "./index";
 import { WEEKS } from "@/haru/raise/data";
+import { RaiseDot } from "./index";
 
 const PATHS: (Ctx & { label: string })[] = [
   {
@@ -25,18 +25,17 @@ const PATHS: (Ctx & { label: string })[] = [
 export function Scenes() {
   const [week, setWeek] = useState<number | null>(null);
   const [path, setPath] = useState(0);
+  const [lastWeek, setLastWeek] = useState<number | null>(null);
   const p = PATHS[path] ?? PATHS[0]!;
-  const exit = () => setWeek(null);
+  const exit = () => {
+    setLastWeek(week);
+    setWeek(null);
+  };
   if (week === 1) return <RaiseDot onPreviewExit={exit} />;
   return (
     <div className="haru">
       {week ? (
-        <Cine
-          week={week}
-          ctx={{ ...p, choices: p.choices.slice(0, week - 1) }}
-          nextLabel="목록으로"
-          onNext={exit}
-        />
+        <Cine week={week} ctx={p} nextLabel="목록으로" onNext={exit} />
       ) : (
         <main className="book scenelist">
           <h1>장면 골라 보기</h1>
@@ -59,7 +58,7 @@ export function Scenes() {
           <ol>
             {WEEKS.map((w) => (
               <li key={w.n}>
-                <button onClick={() => setWeek(w.n)} data-week={w.n}>
+                <button autoFocus={lastWeek === w.n} onClick={() => setWeek(w.n)} data-week={w.n}>
                   <b>
                     {w.n}주차 · {w.title}
                   </b>

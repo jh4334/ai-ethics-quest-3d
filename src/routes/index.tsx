@@ -1,10 +1,9 @@
-import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Cine } from "@/haru/cine/Cine";
 import { Link } from "@/link";
 import { BG, CG, ENDING_ART, PORTRAIT } from "@/haru/raise/assets";
-import { encodeRaise } from "@/haru/raise/code";
+import { ResultShare } from "@/haru/raise/ResultShare";
 import { AI_ENDINGS, HARU_ENDINGS, WEEKS, type Choice } from "@/haru/raise/data";
 import { DotBody, Duel, Look } from "@/haru/raise/Duel";
 import { aiEnding, choose, haruEnding, newGame, type GameState } from "@/haru/raise/engine";
@@ -49,15 +48,15 @@ function load() {
 export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
   const [game, setGame] = useState<GameState>(newGame);
   const [scene, setScene] = useState<Scene>(onPreviewExit ? "event" : "title");
-  const [saved] = useState(load);
+  const [saved] = useState(() => (onPreviewExit ? null : load()));
   const [saveError, setSaveError] = useState(false);
   const [review, setReview] = useState<"after" | "card" | null>(null);
   const [evIdx, setEvIdx] = useState(0);
   const [evPhase, setEvPhase] = useState<"card" | "talk">("card");
-  const [team, setTeam] = useState<number | null>(null); // 짝 번호를 고르기 전에는 QR을 만들지 않는다
-  const [qr, setQr] = useState<string | null>(null);
-  const [muted, setMutedState] = useState(false);
-  const [gallery, setGallery] = useState<Gallery>({ ai: [], haru: [] });
+  const [muted, setMutedState] = useState(isMuted);
+  const [gallery, setGallery] = useState<Gallery>(() =>
+    onPreviewExit ? { ai: [], haru: [] } : loadGallery(),
+  );
   const galleryDialog = useRef<HTMLDialogElement>(null);
   const [newEnding, setNewEnding] = useState(false);
   const [clues, setClues] = useState<ClueId[]>([]);
@@ -100,11 +99,7 @@ export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [talking, next]);
 
-  useEffect(() => {
-    setMutedState(isMuted());
-    setGallery(loadGallery());
-    return () => bgm("off");
-  }, []);
+  useEffect(() => () => bgm("off"), []);
   const persist = (g: GameState, bookmark?: Bookmark) => {
     if (onPreviewExit) return;
     try {
@@ -117,7 +112,6 @@ export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
 
   const week = WEEKS[game.week - 1];
   const ev = WEEKS[evIdx];
-  const done = game.week > WEEKS.length;
   const face = game.stats.trust < 35 ? "worried" : "happy";
   const visit = pendingVisit(game);
 
@@ -129,8 +123,6 @@ export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
       !window.confirm("이어 하던 이야기를 지우고 처음부터 시작할까요?")
     )
       return;
-    setTeam(null);
-    setQr(null);
     setReview(null);
     setNewEnding(false);
     unlock();
@@ -237,36 +229,10 @@ export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
     bgm("off");
     sfx("ending");
   };
-  const code =
-    done && team !== null
-      ? encodeRaise({
-          team,
-          ai: ai.id,
-          haru: haru.id,
-          choices: game.choices.join(""),
-          stats: game.stats,
-        })
-      : "";
-  useEffect(() => {
-    if (scene !== "ending" || !code) return;
-    let alive = true;
-    QRCode.toDataURL(code, { margin: 1, width: 300, errorCorrectionLevel: "M" })
-      .then((u) => alive && setQr(u))
-      .catch(() => alive && setQr(null));
-    return () => {
-      alive = false;
-    };
-  }, [scene, code]);
-
   const cur = lines[idx];
-  const resumeWeek =
-    saved &&
-    saved.game.week -
-      (saved.bookmark?.at === "flow" ||
-      saved.bookmark?.at === "after" ||
-      saved.bookmark?.at === "card"
-        ? 1
-        : 0);
+  const resumeWeek = saved
+    ? saved.game.week - (saved.bookmark && !("clues" in saved.bookmark) ? 1 : 0)
+    : 1;
 
   const bg =
     scene === "title"
@@ -359,8 +325,7 @@ export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
               </button>
               {saved && (
                 <button className="btn ghost light" onClick={resume}>
-                  이어 하기 (
-                  {resumeWeek && resumeWeek > WEEKS.length ? "결말" : `${resumeWeek}주차`})
+                  이어 하기 ({resumeWeek > WEEKS.length ? "결말" : `${resumeWeek}주차`})
                 </button>
               )}
               <button
@@ -494,6 +459,7 @@ export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
                     {w.choices.map((c) => (
                       <span
                         key={c.id}
+                        aria-current={game.choices[i] === c.id}
                         className={`pnode ${game.choices[i] === c.id ? "mine" : ""}`}
                       >
                         {c.text}
@@ -504,41 +470,12 @@ export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
               </div>
             </div>
 
-            <div className="share">
-              {qr && code ? (
-                <img src={qr} alt="선생님 화면에 보여 줄 결과 QR" data-testid="qr" />
-              ) : (
-                <div className="qrwait">짝 번호를 고르면 QR이 나와요</div>
-              )}
-              <div>
-                <p style={{ margin: "0 0 8px", fontWeight: "bold" }}>
-                  선생님 화면에 우리 결과 보내기
-                </p>
-                <label>
-                  우리 짝 번호{" "}
-                  <select
-                    value={team ?? ""}
-                    onChange={(e) => {
-                      setQr(null);
-                      setTeam(e.target.value ? Number(e.target.value) : null);
-                    }}
-                    data-testid="team"
-                  >
-                    <option value="">번호 고르기</option>
-                    {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
-                      <option key={n} value={n}>
-                        {n}번 짝
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p className="muted" style={{ marginTop: 8 }}>
-                  선생님이 이 QR을 찍으면 반 친구들이 어떤 길을 골랐는지 한 화면에 모여요. 이름이나
-                  개인정보는 들어가지 않아요.
-                </p>
-                <code data-testid="code">{code}</code>
-              </div>
-            </div>
+            <ResultShare
+              ai={ai.id}
+              haru={haru.id}
+              choices={game.choices.join("")}
+              stats={game.stats}
+            />
             <div className="btnrow">
               <button className="btn" onClick={() => galleryDialog.current?.showModal()}>
                 🏆 엔딩 갤러리

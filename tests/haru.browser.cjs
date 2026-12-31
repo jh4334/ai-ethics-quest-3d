@@ -109,6 +109,12 @@ async function firstWeek(p, touch) {
 test("PC · 처음부터 6주, 이어 하기, 결과 QR을 실제 판독기로 모으기", async (t) => {
   const p = await open(t, 1366, 768);
   await id(p, "start").press("Enter");
+  assert.equal(
+    await p.evaluate(() =>
+      performance.getEntriesByType("resource").some((r) => r.name.includes("/assets/teacher-")),
+    ),
+    false,
+  );
   const first = await id(p, "talk").innerText();
   await btn(p, "엔딩 갤러리").press("Enter");
   await p.getByRole("dialog").waitFor();
@@ -165,9 +171,26 @@ test("PC · 처음부터 6주, 이어 하기, 결과 QR을 실제 판독기로 �
   assert.match(await id(p, "ai-ending").innerText(), /모두의 사서/);
   assert.match(await id(p, "haru-ending").innerText(), /이름이 돌아왔다/);
   await resume(p, "결말");
+  assert.equal(await id(p, "code").innerText(), "");
+  await id(p, "team").selectOption("2");
+  await id(p, "qr").waitFor();
+  await p.evaluate(() => {
+    navigator.clipboard.writeText = async () => {
+      throw new DOMException("denied", "NotAllowedError");
+    };
+  });
+  await btn(p, "결과 코드 복사").click();
+  await p.getByText(/직접 선택해서 복사/).waitFor();
   await id(p, "team").selectOption("4");
   await id(p, "qr").waitFor();
   assert.match(await id(p, "code").innerText(), /^HARU2\.4\.\d\.\d\.aaabcc\./);
+  await p.evaluate(() => {
+    navigator.clipboard.writeText = async (v) => {
+      window.copied = v;
+    };
+  });
+  await btn(p, "결과 코드 복사").click();
+  assert.equal(await p.evaluate(() => window.copied), await id(p, "code").innerText());
   const qr = await id(p, "qr").getAttribute("src");
   await p.goto(url + "teacher");
   // 학생 화면에서 만든 QR을 실제 영상 트랙으로 보낸다. 카메라 하드웨어는 사용하지 않는다.
@@ -240,10 +263,19 @@ test("작은 휴대폰 · 단서와 대면, 저장 손상, 교사 체험 분리,
     .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
   assert.equal(options.length, 3);
   assert.ok(options.every((b) => b.y >= 0 && b.bottom <= 568 && b.left >= 0 && b.right <= 320));
+  await p.setViewportSize({ width: 568, height: 320 });
+  const person = await p.locator(".st-person.awake").boundingBox();
+  assert.ok(person.y >= 48);
   await p.locator("[data-tap=b]").tap();
   await lines(p, "after", true);
   await id(p, "next-week").tap();
   await p.locator("[data-week='2']").tap();
+  await btn(p, "목록으로").tap();
+  await p.locator("[data-week='4']").tap();
+  await lines(p, "intro", true);
+  const voice = await id(p, "voice").boundingBox();
+  assert.ok(voice.y >= 48 && voice.y + voice.height <= 320);
+  await id(p, "voice").tap();
   await btn(p, "목록으로").tap();
   assert.deepEqual(await snapshot(), original);
 });
@@ -334,4 +366,25 @@ test("손상된 수업은 덮어쓰지 않고 저장이 막힌 기기에서도 �
   await p.getByRole("alert").waitFor();
   await id(p, "talk").tap();
   assert.match(await id(p, "talk").innerText(), /몇 주 앞/);
+});
+
+test("별도 경로 · 퍼즐과 도트 1장에 들어갔다 돌아와도 이어 하기 유지", async (t) => {
+  const p = await open(t, 1024, 768);
+  await id(p, "start").tap();
+  const original = await save(p);
+  await p.reload();
+  await p.getByText("분실물 표 퍼즐 따로 하기").tap();
+  await id(p, "haru").press("Enter");
+  await id(p, "talk").waitFor();
+  assert.match(await p.title(), /분실물 표 퍼즐/);
+  await p.goto(url + "dot1");
+  await id(p, "dot1").locator("canvas").waitFor();
+  assert.match(await p.title(), /도트가 된 하루/);
+  await id(p, "cap").tap();
+  await p.waitForFunction(
+    () => document.querySelector("[data-testid=dot1]").dataset.step !== "rain",
+  );
+  await p.goto(url);
+  await btn(p, "이어 하기 (1주차)").waitFor();
+  assert.deepEqual(await save(p), original);
 });

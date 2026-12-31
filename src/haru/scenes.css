@@ -144,6 +144,12 @@
   opacity: 0.75;
 }
 
+@media (min-width: 861px) {
+  .haru .look .sayline:has(.btn) {
+    padding-right: 220px;
+  }
+}
+
 /* 대면 */
 .haru .duel::before {
   content: "";
@@ -457,6 +463,7 @@
     height: clamp(90px, 24svh, 190px);
   }
   .haru .duel {
+    min-height: 490px;
     display: flex;
     flex-direction: column;
     gap: 12px;

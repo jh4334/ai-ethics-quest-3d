@@ -634,7 +634,11 @@
   min-height: 40px;
 }
 .haru .share code {
-  font-size: 0.75rem;
+  display: block;
+  padding-block: 6px;
+  user-select: all;
+  -webkit-user-select: all;
+  font-size: 0.9rem;
   color: var(--ink2);
   word-break: break-all;
 }
@@ -1193,7 +1197,7 @@
   border-style: dashed;
   box-shadow: none;
   background: #efe7d6;
-  color: #8b8170;
+  color: #625947;
   cursor: not-allowed;
 }
 .haru .choice .lockhint {
@@ -1377,7 +1381,7 @@
   border: 2px solid var(--ink);
   background: #fffdf6;
   border-radius: 99px;
-  min-height: 40px;
+  min-height: 44px;
   min-width: 44px;
   padding: 4px 12px;
   font-size: 1rem;
@@ -1576,7 +1580,7 @@
   font-size: 2.2rem;
 }
 .haru .stamp.tired {
-  color: #8b8170;
+  color: #625947;
 }
 .haru .dtext {
   font-size: 0.85rem;
@@ -1684,7 +1688,7 @@
   border-style: dashed;
   box-shadow: none;
   background: #efe7d6;
-  color: #8b8170;
+  color: #625947;
   cursor: not-allowed;
 }
 .haru .timer {
@@ -1829,7 +1833,7 @@
   align-items: center;
   text-align: center;
   background: #efe7d6;
-  color: #8b8170;
+  color: #625947;
   min-height: 150px;
 }
 .haru .gcard.seen {
@@ -1857,7 +1861,7 @@
   border-radius: 99px;
   padding: 4px 12px;
   font-size: 0.85rem;
-  color: #8b8170;
+  color: #625947;
 }
 .haru .hitem.seen {
   border: 2px solid var(--ink);
@@ -1956,7 +1960,7 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 2px #fff;
 }
-.haru .btnrow {
+.haru .vn .btnrow {
   justify-content: center;
 }
 .haru .top .chip,
@@ -1968,9 +1972,6 @@
 .haru .logo,
 .haru .tag {
   word-break: keep-all;
-}
-.haru .iconbtn {
-  min-height: 44px;
 }
 @media (max-width: 540px) {
   .haru {
@@ -2013,7 +2014,7 @@
   .haru .path {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .haru .vntalk {
+  .haru .vn > .vntalk {
     bottom: 12px;
   }
   .haru .evcard {
@@ -2034,7 +2035,7 @@
   margin-top: 8px;
   width: 100%;
 }
-.haru .teach .goal,
+.haru .book .top .goal,
 .haru .teach [role="status"] {
   overflow-wrap: anywhere;
 }

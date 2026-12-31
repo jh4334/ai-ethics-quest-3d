@@ -368,20 +368,23 @@
   height: max(7vh, 48px);
   display: flex;
   align-items: center;
-  padding-left: 4vw;
+  padding-inline: 4vw 56px;
   color: #b9c0d8;
 }
+/* 대사와 선택지가 줄바꿈되면 띠가 함께 커진다. 확대 시에도 마지막 버튼까지 스크롤할 수 있다. */
 .haru .st-bar.lower {
   bottom: 0;
-  height: 150px;
+  min-height: 150px;
+  max-height: calc(100% - 48px);
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
-  padding: 0 4vw;
+  padding: 8px 4vw;
+  overflow-y: auto;
 }
 .haru .st-cap {
   width: min(900px, 100%);
-  height: 100%;
+  min-height: 134px;
   background: none;
   border: 0;
   color: inherit;
@@ -906,6 +909,14 @@
   position: relative;
   margin: 0;
 }
+.haru .scenelist h1 {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+.haru .scenelist a {
+  text-decoration: underline;
+  padding-block: 10px;
+}
 .haru .scenelist ol {
   list-style: none;
   padding: 0;
@@ -968,9 +979,6 @@
     min-height: 58px;
     padding: 4px 10px;
   }
-  .haru .cine:has(.n3) .st-bar.lower {
-    height: 244px;
-  }
   .haru .cine:has(.n3) .ch-phone {
     bottom: 252px;
   }
@@ -995,7 +1003,7 @@
     bottom: 126px;
   }
   .haru .st-bar.lower {
-    height: 116px;
+    min-height: 116px;
   }
   .haru .st-person {
     bottom: 100px;
@@ -1016,34 +1024,10 @@
   }
 }
 
-.haru .st-bar.upper {
-  padding-right: 56px;
-}
 .haru .cine:has(.st-exit) .st-bar.upper {
   padding-right: 148px;
 }
-.haru .st-bar.lower:has(.st-choice, .st-cap) {
-  height: auto;
-  min-height: 150px;
-  padding-block: 8px;
-  max-height: calc(100% - 48px);
-  overflow-y: auto;
-  align-items: safe center;
-}
-.haru .st-cap {
-  min-height: 134px;
-  height: auto;
-}
-.haru .st-choice {
-  align-self: stretch;
-}
-.haru .st-choice.n3 {
-  align-self: center;
-}
 @media (max-height: 620px) {
-  .haru .st-bar.lower:has(.st-choice, .st-cap) {
-    min-height: 116px;
-  }
   .haru .st-cap {
     min-height: 100px;
   }
@@ -1081,9 +1065,6 @@
     font-size: 1.05rem;
     gap: 2px;
   }
-  .haru .cine:has(.n3) .st-bar.lower {
-    height: auto;
-  }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .haru .st-choice.n3 {
@@ -1092,8 +1073,37 @@
   .haru .st-choice.n3 > * {
     flex: 1;
   }
-  .haru .ch-phone {
+  .haru .st-person,
+  .haru .st-person.awake {
+    height: calc(100svh - 150px);
+  }
+  .haru .st-hud {
+    top: 54px;
+    font-size: 0.9rem;
+  }
+  .haru .st-hud small {
+    font-size: 0.85rem;
+    max-width: 22vw;
+  }
+  .haru .ch-phone,
+  .haru .cine:has(.n3) .ch-phone {
     top: 52px;
+    bottom: 120px;
+    width: min(430px, 68vw);
+    left: 4vw;
+    margin-left: 0;
+  }
+  .haru .ch-phone header {
+    padding-block: 2px;
+  }
+  .haru .ch-body {
+    padding-block: 4px;
+  }
+  .haru .ch-voice {
+    padding-block: 3px;
+  }
+  .haru .cine:has(.n3) .au-book {
+    bottom: 124px;
   }
   .haru .st-ticket {
     width: 42vw;
