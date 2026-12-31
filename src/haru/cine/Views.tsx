@@ -48,7 +48,7 @@ function Stamp({ tone, on }: { tone: "yes" | "no"; on: boolean }) {
 // ---------- 2주차: 도트의 눈에는 표만 또렷하고 사람은 그림자다 ----------
 function StampView({ phase, cut, pick, ctx, press, onPlayed }: ViewProps) {
   const [list] = useState(() => guests(ctx));
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(pick ? list.length - 1 : 0);
   const [ready, setReady] = useState(false); // 판독이 끝났는가
   const [stamped, setStamped] = useState(false);
   const timer = useRef(0);
@@ -181,7 +181,7 @@ const MARKS = [
 
 function PosterView({ phase, cut, pick, onPlayed }: ViewProps) {
   const [lamp, setLamp] = useState({ x: 50, y: 60 });
-  const [found, setFound] = useState<string[]>([]);
+  const [found, setFound] = useState<string[]>(() => (pick ? MARKS.map((m) => m.id) : []));
   const all = found.length === MARKS.length;
   const lit = phase === "play";
 
@@ -235,7 +235,8 @@ function PosterView({ phase, cut, pick, onPlayed }: ViewProps) {
                 style={{ left: `${m.x}%`, top: `${m.y}%` }}
                 disabled={!lit}
                 onFocus={() => shine(m.x, m.y)}
-                aria-label={on ? m.text : "희미한 연필 자국"}
+                onClick={() => shine(m.x, m.y)}
+                aria-label={on ? m.text : `희미한 연필 자국 ${MARKS.indexOf(m) + 1}`}
                 data-mark={m.id}
               >
                 {m.text}
@@ -271,7 +272,7 @@ function PosterView({ phase, cut, pick, onPlayed }: ViewProps) {
 // ---------- 4주차: 몰래 지우면 하루가 쓴 말까지 지워진다 ----------
 function ChatView({ phase, cut, line, pick, ctx, onPlayed }: ViewProps) {
   const [msgs] = useState(() => chat(ctx));
-  const [heard, setHeard] = useState(false);
+  const [heard, setHeard] = useState(!!pick);
   const [shown, setShown] = useState(1);
   const body = useRef<HTMLDivElement>(null);
 
@@ -375,7 +376,7 @@ const ROWS = [
 ];
 
 function AutoView({ phase, pick, ctx, press, onPlayed }: ViewProps) {
-  const [erased, setErased] = useState(false);
+  const [erased, setErased] = useState(!!pick);
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {

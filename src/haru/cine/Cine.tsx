@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 
 import { WEEKS } from "@/haru/raise/data";
 import { bgm, isMuted, setMuted, sfx, unlock } from "@/haru/raise/sound";
-import { addSeen } from "@/haru/raise/story";
+import { addSeen, loadSeen } from "@/haru/raise/story";
 import { Hold } from "./Hold";
 import { buildScene, type Ctx, type Cut, type Id } from "./scenes";
 import { View } from "./Views";
@@ -16,24 +16,28 @@ export function Cine({
   ctx: given,
   nextLabel,
   onPick,
+  review,
+  onCard,
   onNext,
 }: {
   week: number;
   ctx: Ctx;
   nextLabel: string;
-  onPick: (choice: Id) => void; // 고른 순간 바로 저장한다
+  onPick?: (choice: Id) => void; // 미리보기에는 저장하지 않는다
+  review?: "after" | "card" | null;
+  onCard?: () => void;
   onNext: () => void;
 }) {
   // 고르는 순간 게임은 다음 주로 넘어가지만, 이 장면은 시작할 때의 이야기로 끝까지 간다
-  const [ctx] = useState(given);
+  const [ctx] = useState(() => ({ ...given, choices: given.choices.slice(0, week - 1) }));
   const scene = useMemo(() => buildScene(week, ctx), [week, ctx]);
   const info = WEEKS[week - 1];
-  const [phase, setPhase] = useState<Phase>("intro");
+  const [phase, setPhase] = useState<Phase>(review ?? "intro");
   const [line, setLine] = useState(0);
   const [count, setCount] = useState(scene.count?.start ?? 0);
   const [stopped, setStopped] = useState(false);
-  const [pick, setPick] = useState<Id | null>(null);
-  const [seen, setSeen] = useState<string[]>([]);
+  const [pick, setPick] = useState<Id | null>(review ? (given.choices[week - 1] ?? null) : null);
+  const [seen, setSeen] = useState<string[]>(() => (review ? loadSeen() : []));
   const [mute, setMute] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const slamTimer = useRef(0);
@@ -75,8 +79,10 @@ export function Cine({
 
   const decide = (id: Id) => {
     setPick(id);
-    setSeen(addSeen([`w${week}:${id}`]));
-    onPick(id);
+    if (onPick) {
+      setSeen(addSeen([`w${week}:${id}`]));
+      onPick(id);
+    }
   };
   const tap = (id: Id) => {
     sfx("reveal");
@@ -106,7 +112,10 @@ export function Cine({
     else if (phase === "intro") toPlea();
     else if (phase === "plea") go("choose");
     else if (phase === "mid") go("choose2");
-    else go("card");
+    else {
+      onCard?.();
+      go("card");
+    }
   };
 
   const says = scene.count?.says ?? [""];
@@ -121,6 +130,9 @@ export function Cine({
       style={{ "--p": 0 } as CSSProperties}
       data-testid="cine"
       data-phase={phase}
+      onKeyDown={(e) => {
+        if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+      }}
     >
       <View
         week={week}
@@ -159,6 +171,11 @@ export function Cine({
       <div className="st-bar upper">
         {week}주차 · {info?.title}
       </div>
+      {!onPick && phase !== "card" && (
+        <button className="st-exit" onClick={onNext}>
+          목록으로
+        </button>
+      )}
       <div className="st-bar lower">
         {cut && (
           <button
@@ -218,14 +235,14 @@ export function Cine({
       </div>
 
       {phase === "card" && info && choice && (
-        <section className="st-card">
+        <section className="st-card" aria-label="이번 주 선택 결과">
           <h2>{info.title}</h2>
           <ol>
             {info.choices.map((c) => {
               const mine = c.id === pick;
               const known = mine || seen.includes(`w${week}:${c.id}`);
               return (
-                <li key={c.id} className={mine ? "mine" : known ? "known" : ""}>
+                <li key={c.id} aria-current={mine} className={mine ? "mine" : known ? "known" : ""}>
                   {known ? c.text : "?"}
                 </li>
               );
@@ -238,7 +255,7 @@ export function Cine({
             <dd>{choice.cost}</dd>
           </dl>
           {choice.memory && <p>📌 {choice.memory}</p>}
-          <button className="btn" onClick={onNext} data-testid="next-week">
+          <button autoFocus className="btn" onClick={onNext} data-testid="next-week">
             {nextLabel}
           </button>
         </section>

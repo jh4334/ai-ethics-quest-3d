@@ -87,8 +87,16 @@ export function Flow({ path, seen }: { path: string[]; seen: string[] }) {
     [965, "다음 주"],
   ];
   return (
-    <div className="flowwrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="flow" role="img" aria-label="1주차 흐름도">
+    <div className="flowwrap" tabIndex={0} role="region" aria-label="좌우로 움직여 흐름도 보기">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="flow"
+        role="img"
+        aria-label={`1주차 흐름도: ${[...colA, ...colB, ...colC, ...colD]
+          .filter((box) => on(box.key))
+          .map((box) => box.label)
+          .join(" → ")}`}
+      >
         {heads.map(([x, t]) => (
           <text key={t} x={x} y={20} className="fhead">
             {t}

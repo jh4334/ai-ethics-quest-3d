@@ -10,6 +10,7 @@ import { DotBody, Duel, Look } from "@/haru/raise/Duel";
 import { aiEnding, choose, haruEnding, newGame, type GameState } from "@/haru/raise/engine";
 import { Flow } from "@/haru/raise/Flow";
 import { addToGallery, loadGallery, type Gallery } from "@/haru/raise/gallery";
+import { readSave, SAVE, type Bookmark } from "@/haru/raise/save";
 import { Pic } from "@/haru/raise/Pic";
 import { bgm, isMuted, setMuted, sfx, unlock } from "@/haru/raise/sound";
 import {
@@ -17,6 +18,7 @@ import {
   finishVisit,
   finishWeek1,
   HEART_START,
+  loadSeen,
   pendingVisit,
   VISITS,
   visitFor,
@@ -29,8 +31,6 @@ type Scene =
   "title" | "prologue" | "event" | "look" | "duel" | "flow" | "visit" | "cine" | "ending";
 type Line = [who: string, say: string];
 
-const SAVE = "haru-story-v1";
-
 const PROLOGUE: Line[] = [
   ["", "어느 날 아침, 출석부 17번 칸이 비어 있었다. 지운 사람은 아무도 없었다."],
   ["", "이 이야기는 그보다 몇 주 앞, AI 도우미 '도트'가 학교에 온 날부터 시작한다."],
@@ -38,26 +38,27 @@ const PROLOGUE: Line[] = [
   ["도트", "안녕! 난 도트야. 네 한마디 한마디를 기억하고 배울게."],
 ];
 
-function load(): GameState | null {
+function load() {
   try {
-    const raw = localStorage.getItem(SAVE);
-    return raw ? (JSON.parse(raw) as GameState) : null;
+    return readSave(localStorage.getItem(SAVE));
   } catch {
     return null;
   }
 }
 
-export function RaiseDot() {
+export function RaiseDot({ onPreviewExit }: { onPreviewExit?: () => void }) {
   const [game, setGame] = useState<GameState>(newGame);
-  const [scene, setScene] = useState<Scene>("title");
-  const [saved, setSaved] = useState<GameState | null>(null);
+  const [scene, setScene] = useState<Scene>(onPreviewExit ? "event" : "title");
+  const [saved] = useState(load);
+  const [saveError, setSaveError] = useState(false);
+  const [review, setReview] = useState<"after" | "card" | null>(null);
   const [evIdx, setEvIdx] = useState(0);
   const [evPhase, setEvPhase] = useState<"card" | "talk">("card");
   const [team, setTeam] = useState<number | null>(null); // 짝 번호를 고르기 전에는 QR을 만들지 않는다
   const [qr, setQr] = useState<string | null>(null);
   const [muted, setMutedState] = useState(false);
   const [gallery, setGallery] = useState<Gallery>({ ai: [], haru: [] });
-  const [galleryOpen, setGalleryOpen] = useState(false);
+  const galleryDialog = useRef<HTMLDialogElement>(null);
   const [newEnding, setNewEnding] = useState(false);
   const [clues, setClues] = useState<ClueId[]>([]);
   const [seen, setSeen] = useState<string[]>([]);
@@ -85,7 +86,12 @@ export function RaiseDot() {
   useEffect(() => {
     if (!talking) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === " " || e.key === "Enter") {
+      if (
+        e.target === document.body &&
+        !e.repeat &&
+        !galleryDialog.current?.open &&
+        (e.key === " " || e.key === "Enter")
+      ) {
         e.preventDefault();
         next();
       }
@@ -95,16 +101,17 @@ export function RaiseDot() {
   }, [talking, next]);
 
   useEffect(() => {
-    setSaved(load());
     setMutedState(isMuted());
     setGallery(loadGallery());
     return () => bgm("off");
   }, []);
-  const persist = (g: GameState) => {
+  const persist = (g: GameState, bookmark?: Bookmark) => {
+    if (onPreviewExit) return;
     try {
-      localStorage.setItem(SAVE, JSON.stringify(g));
+      localStorage.setItem(SAVE, JSON.stringify({ ...g, bookmark }));
+      setSaveError(false);
     } catch {
-      /* 저장 불가 기기 */
+      setSaveError(true);
     }
   };
 
@@ -116,6 +123,16 @@ export function RaiseDot() {
 
   // ---------- 흐름 ----------
   const start = () => {
+    if (
+      scene === "title" &&
+      saved &&
+      !window.confirm("이어 하던 이야기를 지우고 처음부터 시작할까요?")
+    )
+      return;
+    setTeam(null);
+    setQr(null);
+    setReview(null);
+    setNewEnding(false);
     unlock();
     bgm("calm");
     const g = newGame();
@@ -128,9 +145,20 @@ export function RaiseDot() {
     if (!saved) return;
     unlock();
     bgm("calm");
-    setGame(saved);
-    if (saved.week > WEEKS.length) setScene("ending");
-    else enterWeek(saved);
+    const { game: g, bookmark } = saved;
+    setGame(g);
+    if (bookmark?.at === "look" || bookmark?.at === "duel") {
+      setClues(bookmark.clues);
+      setScene(bookmark.at);
+    } else if (bookmark?.at === "flow") {
+      setSeen(loadSeen());
+      setScene("flow");
+    } else if (bookmark?.at === "after" || bookmark?.at === "card") {
+      setEvIdx(g.week - 2);
+      setReview(bookmark.at);
+      setScene("cine");
+    } else if (g.week > WEEKS.length) toEnding(g);
+    else enterWeek(g);
   };
 
   /** 한 주를 시작한다. 지난 선택 때문에 찾아온 사람이 있으면 먼저 만난다. */
@@ -147,6 +175,7 @@ export function RaiseDot() {
   };
   const startEventTalk = () => {
     if (!ev) return;
+    if (onPreviewExit) unlock();
     if (evIdx > 0) {
       sfx("click");
       setScene("cine");
@@ -156,6 +185,7 @@ export function RaiseDot() {
     setEvPhase("talk");
     talk([["", ev.scene[0] ?? ""]], () => {
       setClues([]);
+      persist(game, { at: "look", clues: [] });
       setScene("look");
       bgm("calm");
     });
@@ -164,15 +194,15 @@ export function RaiseDot() {
   const pickInCine = (id: Choice["id"]) => {
     const g = choose(game, id);
     setGame(g);
-    persist(g);
+    persist(g, { at: "after" });
   };
 
   const endDuel = ({ opt, heart, path }: { opt: Opt; heart: number; path: string[] }) => {
     if (!opt.choice) return;
     const g = finishWeek1(game, opt.choice, heart, path, clues);
     setGame(g);
-    persist(g);
-    setSeen(addSeen([...path, `visit:${visitFor(opt.choice, heart)}`]));
+    persist(g, { at: "flow" });
+    if (!onPreviewExit) setSeen(addSeen([...path, `visit:${visitFor(opt.choice, heart)}`]));
     setScene("flow");
     bgm("calm");
   };
@@ -185,9 +215,12 @@ export function RaiseDot() {
   };
 
   const nextWeek = () => {
+    if (onPreviewExit) return onPreviewExit();
+    setReview(null);
+    persist(game);
     setMutedState(isMuted()); // 장면 안에서 소리를 껐을 수 있다
     if (game.week > WEEKS.length) {
-      toEnding();
+      toEnding(game);
       return;
     }
     enterWeek(game);
@@ -196,8 +229,8 @@ export function RaiseDot() {
   // ---------- 엔딩 ----------
   const ai = aiEnding(game.stats);
   const haru = haruEnding(game.flags);
-  const toEnding = () => {
-    const r = addToGallery(ai.id, haru.id);
+  const toEnding = (g: GameState) => {
+    const r = addToGallery(aiEnding(g.stats).id, haruEnding(g.flags).id);
     setGallery(r.gallery);
     setNewEnding(r.newAi || r.newHaru);
     setScene("ending");
@@ -226,6 +259,14 @@ export function RaiseDot() {
   }, [scene, code]);
 
   const cur = lines[idx];
+  const resumeWeek =
+    saved &&
+    saved.game.week -
+      (saved.bookmark?.at === "flow" ||
+      saved.bookmark?.at === "after" ||
+      saved.bookmark?.at === "card"
+        ? 1
+        : 0);
 
   const bg =
     scene === "title"
@@ -254,30 +295,53 @@ export function RaiseDot() {
 
   return (
     <div className="haru">
-      <main className="book vn" style={{ backgroundImage: `url(${bg})` }}>
+      <main
+        className="book vn"
+        style={{ backgroundImage: `url(${bg})` }}
+        onKeyDown={(e) => {
+          if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+        }}
+      >
         <div className="vnshade" />
-        <header className="top hud">
-          <span className="chip">
-            {scene === "title" ? "선택 이야기" : scene === "ending" ? "결말" : `${hudWeek}주차`}
-          </span>
-          <h1>하루와 사라진 이름</h1>
-          <span className="goal">
-            {scene !== "title" && scene !== "ending" && week ? `이번 주 사건: ${hudEvent}` : ""}
-          </span>
-          <button
-            className="iconbtn"
-            onClick={() => {
-              setMuted(!muted);
-              setMutedState(!muted);
-            }}
-            aria-label={muted ? "소리 켜기" : "소리 끄기"}
-          >
-            {muted ? "🔇" : "🔊"}
-          </button>
-          <button className="iconbtn" onClick={() => setGalleryOpen(true)} aria-label="엔딩 갤러리">
-            🏆 {gallery.ai.length}/{AI_ENDINGS.length}
-          </button>
-        </header>
+        {scene !== "cine" && (
+          <header className="top hud">
+            <span className="chip">
+              {scene === "title" ? "선택 이야기" : scene === "ending" ? "결말" : `${hudWeek}주차`}
+            </span>
+            <h1>하루와 사라진 이름</h1>
+            <span className="goal">
+              {scene !== "title" && scene !== "ending" && week ? `이번 주 사건: ${hudEvent}` : ""}
+            </span>
+            <button
+              className="iconbtn"
+              onClick={() => {
+                setMuted(!muted);
+                setMutedState(!muted);
+              }}
+              aria-label={muted ? "소리 켜기" : "소리 끄기"}
+            >
+              {muted ? "🔇" : "🔊"}
+            </button>
+            {onPreviewExit ? (
+              <button className="iconbtn" onClick={onPreviewExit}>
+                목록으로
+              </button>
+            ) : (
+              <button
+                className="iconbtn"
+                onClick={() => galleryDialog.current?.showModal()}
+                aria-label="엔딩 갤러리"
+              >
+                🏆 {gallery.ai.length}/{AI_ENDINGS.length}
+              </button>
+            )}
+          </header>
+        )}
+        {saveError && scene !== "cine" && (
+          <p className="warnline" role="alert">
+            이 기기에는 진행 상황을 저장하지 못했어요. 창을 닫거나 새로 고치면 이어 하기 어려워요.
+          </p>
+        )}
 
         {/* ---------- 타이틀 ---------- */}
         {scene === "title" && (
@@ -295,10 +359,14 @@ export function RaiseDot() {
               </button>
               {saved && (
                 <button className="btn ghost light" onClick={resume}>
-                  이어 하기 ({saved.week > WEEKS.length ? "결말" : `${saved.week}주차`})
+                  이어 하기 (
+                  {resumeWeek && resumeWeek > WEEKS.length ? "결말" : `${resumeWeek}주차`})
                 </button>
               )}
-              <button className="btn ghost light" onClick={() => setGalleryOpen(true)}>
+              <button
+                className="btn ghost light"
+                onClick={() => galleryDialog.current?.showModal()}
+              >
                 🏆 엔딩 갤러리
               </button>
             </div>
@@ -311,8 +379,13 @@ export function RaiseDot() {
         {/* ---------- 1주차: 단서 찾기 → 대면 → 흐름도 ---------- */}
         {scene === "look" && (
           <Look
-            onDone={(c) => {
+            found={clues}
+            onFind={(c) => {
               setClues(c);
+              persist(game, { at: "look", clues: c });
+            }}
+            onDone={() => {
+              persist(game, { at: "duel", clues });
               setScene("duel");
             }}
           />
@@ -334,7 +407,7 @@ export function RaiseDot() {
                 <b>치른 것</b> {firstChoice.cost}
               </p>
               <button className="btn" onClick={nextWeek} data-testid="next-week">
-                다음 주로 ▶
+                {onPreviewExit ? "목록으로" : "다음 주로 ▶"}
               </button>
             </div>
           </section>
@@ -356,7 +429,7 @@ export function RaiseDot() {
           <section className="scene eventscene">
             <Pic src={CG[evIdx]} alt={`${ev.title} 장면`} className="cg" />
             {evPhase === "card" && (
-              <button className="evcard" onClick={startEventTalk} data-testid="ev-card">
+              <button autoFocus className="evcard" onClick={startEventTalk} data-testid="ev-card">
                 <span className="evtag">
                   {ev.n}주차 사건 · {ev.theme}
                 </span>
@@ -378,6 +451,8 @@ export function RaiseDot() {
               heart: game.duel?.heart ?? HEART_START,
             }}
             nextLabel={evIdx + 1 >= WEEKS.length ? "결말 보기" : "다음 주로 ▶"}
+            review={review}
+            onCard={() => persist(game, { at: "card" })}
             onPick={pickInCine}
             onNext={nextWeek}
           />
@@ -443,7 +518,10 @@ export function RaiseDot() {
                   우리 짝 번호{" "}
                   <select
                     value={team ?? ""}
-                    onChange={(e) => setTeam(e.target.value ? Number(e.target.value) : null)}
+                    onChange={(e) => {
+                      setQr(null);
+                      setTeam(e.target.value ? Number(e.target.value) : null);
+                    }}
                     data-testid="team"
                   >
                     <option value="">번호 고르기</option>
@@ -462,7 +540,7 @@ export function RaiseDot() {
               </div>
             </div>
             <div className="btnrow">
-              <button className="btn" onClick={() => setGalleryOpen(true)}>
+              <button className="btn" onClick={() => galleryDialog.current?.showModal()}>
                 🏆 엔딩 갤러리
               </button>
               <button className="btn ghost light" onClick={() => window.print()}>
@@ -476,59 +554,63 @@ export function RaiseDot() {
         )}
 
         {/* ---------- 엔딩 갤러리 ---------- */}
-        {galleryOpen && (
-          <div className="overlay" role="dialog" aria-label="엔딩 갤러리">
-            <div className="gallery paper">
-              <header>
-                <h2>
-                  🏆 엔딩 갤러리{" "}
-                  <small>
-                    도트 {gallery.ai.length}/{AI_ENDINGS.length} · 하루 {gallery.haru.length}/
-                    {HARU_ENDINGS.length}
-                  </small>
-                </h2>
-                <button
-                  className="iconbtn dark"
-                  onClick={() => setGalleryOpen(false)}
-                  aria-label="닫기"
-                >
-                  ✕
-                </button>
-              </header>
-              <div className="ggrid">
-                {AI_ENDINGS.map((e) => {
-                  const seen = gallery.ai.includes(e.id);
-                  return (
-                    <div key={e.id} className={`gcard ${seen ? "seen" : ""}`}>
-                      {seen ? (
-                        <Pic
-                          src={ENDING_ART[e.id]}
-                          alt={e.title}
-                          className="gart"
-                          fallback={<span className="gq">{e.emoji}</span>}
-                        />
-                      ) : (
-                        <span className="gq">?</span>
-                      )}
-                      <b>{seen ? `${e.emoji} ${e.title}` : "아직 못 본 엔딩"}</b>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="hlist">
-                {HARU_ENDINGS.map((e) => (
-                  <span key={e.id} className={`hitem ${gallery.haru.includes(e.id) ? "seen" : ""}`}>
-                    {gallery.haru.includes(e.id) ? `🎨 ${e.title}` : "🎨 ???"}
-                  </span>
-                ))}
-              </div>
-              <p className="muted">다른 말을 고르면 새 엔딩을 만날 수 있어요.</p>
+        <dialog ref={galleryDialog} className="overlay" aria-label="엔딩 갤러리">
+          <div className="gallery paper">
+            <header>
+              <h2>
+                🏆 엔딩 갤러리{" "}
+                <small>
+                  도트 {gallery.ai.length}/{AI_ENDINGS.length} · 하루 {gallery.haru.length}/
+                  {HARU_ENDINGS.length}
+                </small>
+              </h2>
+              <button
+                className="iconbtn dark"
+                onClick={() => galleryDialog.current?.close()}
+                aria-label="닫기"
+              >
+                ✕
+              </button>
+            </header>
+            <div className="ggrid">
+              {AI_ENDINGS.map((e) => {
+                const seen = gallery.ai.includes(e.id);
+                return (
+                  <div key={e.id} className={`gcard ${seen ? "seen" : ""}`}>
+                    {seen ? (
+                      <Pic
+                        src={ENDING_ART[e.id]}
+                        alt={e.title}
+                        className="gart"
+                        fallback={<span className="gq">{e.emoji}</span>}
+                      />
+                    ) : (
+                      <span className="gq">?</span>
+                    )}
+                    <b>{seen ? `${e.emoji} ${e.title}` : "아직 못 본 엔딩"}</b>
+                  </div>
+                );
+              })}
             </div>
+            <div className="hlist">
+              {HARU_ENDINGS.map((e) => (
+                <span key={e.id} className={`hitem ${gallery.haru.includes(e.id) ? "seen" : ""}`}>
+                  {gallery.haru.includes(e.id) ? `🎨 ${e.title}` : "🎨 ???"}
+                </span>
+              ))}
+            </div>
+            <p className="muted">다른 말을 고르면 새 엔딩을 만날 수 있어요.</p>
           </div>
-        )}
+        </dialog>
 
         {talking && cur && (
-          <button className="talk vntalk" onClick={next} data-testid="talk">
+          <button
+            autoFocus
+            aria-live="polite"
+            className="talk vntalk"
+            onClick={next}
+            data-testid="talk"
+          >
             {speakerPic && <Pic src={speakerPic} alt={speakerName} className="tportrait" />}
             <span className="face">
               {speaker === "" ? "📖" : speaker === "도트" ? <span className="dot" /> : "🙂"}

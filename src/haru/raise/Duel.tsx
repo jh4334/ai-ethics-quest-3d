@@ -15,8 +15,15 @@ import {
 } from "./story";
 
 /** 사건 현장에서 단서를 찾는다. 두 곳만 볼 수 있어, 무엇을 봤는지에 따라 할 수 있는 말이 달라진다. */
-export function Look({ onDone }: { onDone: (clues: ClueId[]) => void }) {
-  const [found, setFound] = useState<ClueId[]>([]);
+export function Look({
+  found,
+  onFind,
+  onDone,
+}: {
+  found: ClueId[];
+  onFind: (clues: ClueId[]) => void;
+  onDone: () => void;
+}) {
   const last = CLUES.find((c) => c.id === found[found.length - 1]);
   const left = LOOKS_ALLOWED - found.length;
   return (
@@ -34,7 +41,7 @@ export function Look({ onDone }: { onDone: (clues: ClueId[]) => void }) {
             disabled={on || left <= 0}
             onClick={() => {
               sfx("up");
-              setFound((f) => [...f, c.id]);
+              onFind([...found, c.id]);
             }}
             data-clue={c.id}
           >
@@ -53,7 +60,7 @@ export function Look({ onDone }: { onDone: (clues: ClueId[]) => void }) {
           <p>도트가 분실물 명단을 붙이려 한다. 먼저 어디를 살펴볼까?</p>
         )}
         {left <= 0 && (
-          <button className="btn" onClick={() => onDone(found)} data-testid="look-done">
+          <button className="btn" onClick={onDone} data-testid="look-done">
             도트에게 간다 ▸
           </button>
         )}
@@ -130,7 +137,9 @@ export function Duel({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector("dialog[open]"))
+        return;
+      if (e.target !== document.body && (e.key === " " || e.key === "Enter")) return;
       if (opt && (e.key === " " || e.key === "Enter")) {
         e.preventDefault();
         go();
@@ -156,7 +165,14 @@ export function Duel({
   return (
     <section className={`scene fullscene duel ${node.minseo ? "" : "solo"}`}>
       {node.minseo && (
-        <div className="heart" aria-label={`민서의 마음 ${heart}`}>
+        <div
+          className="heart"
+          role="meter"
+          aria-label="민서의 마음"
+          aria-valuenow={heart}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <span className="hname">민서의 마음</span>
           <span className="htrack">
             <span style={{ width: `${heart}%` }} className={heart < 30 ? "low" : ""} />
@@ -202,13 +218,19 @@ export function Duel({
         </div>
       )}
       {opt ? (
-        <button className={`sayline by-${line.who}`} onClick={go} data-testid="duel-next">
+        <button
+          autoFocus
+          aria-live="polite"
+          className={`sayline by-${line.who}`}
+          onClick={go}
+          data-testid="duel-next"
+        >
           <b>{name}</b>
           <span>{line.say}</span>
           <em>눌러서 계속 ▸</em>
         </button>
       ) : (
-        <div className={`sayline by-${line.who}`}>
+        <div role="status" className={`sayline by-${line.who}`}>
           <b>{name}</b>
           <span>{line.say}</span>
         </div>

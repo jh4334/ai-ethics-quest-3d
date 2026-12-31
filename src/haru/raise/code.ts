@@ -28,7 +28,7 @@ export function decodeRaise(code: string): RaiseResult | null {
   if (!/^\d{1,3}$/.test(sTeam) || !/^\d$/.test(sAi) || !/^\d$/.test(sHaru)) return null;
   const ai = AI_ENDINGS[Number(sAi)];
   const haru = HARU_ENDINGS[Number(sHaru)];
-  if (!ai || !haru) return null;
+  if (!ai || !haru || Number(sTeam) < 1) return null;
   if (!new RegExp(`^[abc]{${WEEKS.length}}$`).test(choices)) return null;
   if (!/^[0-9a-z]{10}$/.test(st)) return null;
   const stats = {} as Stats;

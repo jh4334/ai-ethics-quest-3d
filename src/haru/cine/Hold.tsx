@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 
 import { sfx } from "@/haru/raise/sound";
 
@@ -26,19 +26,22 @@ export function Hold({
   onDone: () => void;
   onLetGo?: () => void;
 }) {
+  const active = useRef<number | string | null>(null);
   const raf = useRef(0);
   const p = useRef(0);
 
   const stop = useCallback(() => {
     cancelAnimationFrame(raf.current);
     raf.current = 0;
+    active.current = null;
     p.current = 0;
     onPress(0);
   }, [onPress]);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
-  const down = () => {
-    if (raf.current || disabled) return;
+  const down = (input: number | string) => {
+    if (active.current !== null || disabled) return;
+    active.current = input;
     onStart?.();
     let last = performance.now();
     let beat = -1e9;
@@ -60,11 +63,24 @@ export function Hold({
     };
     raf.current = requestAnimationFrame(tick);
   };
-  const up = () => {
+  const up = useCallback(() => {
     if (!raf.current) return;
     const far = p.current > 0.1;
     stop();
     if (far) onLetGo?.();
+  }, [stop, onLetGo]);
+
+  // 창 전환이나 포인터 캡처 해제로 손을 뗀 이벤트를 놓쳐도 선택하지 않는다.
+  useEffect(() => {
+    window.addEventListener("blur", up);
+    document.addEventListener("visibilitychange", up);
+    return () => {
+      window.removeEventListener("blur", up);
+      document.removeEventListener("visibilitychange", up);
+    };
+  }, [up]);
+  const release = (e: PointerEvent) => {
+    if (active.current === e.pointerId) up();
   };
   const isKey = (e: KeyboardEvent) => e.key === " " || e.key === "Enter";
 
@@ -74,20 +90,22 @@ export function Hold({
       disabled={disabled}
       data-testid={`hold-${tone}`}
       onPointerDown={(e) => {
+        if (e.button !== 0 || !e.isPrimary || active.current !== null) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        down();
+        down(e.pointerId);
       }}
-      onPointerUp={up}
-      onPointerCancel={up}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
       onBlur={up}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if (!isKey(e)) return;
         e.preventDefault();
-        if (!e.repeat) down();
+        if (!e.repeat) down(e.key);
       }}
       onKeyUp={(e) => {
-        if (isKey(e)) up();
+        if (active.current === e.key) up();
       }}
     >
       <b>{label}</b>

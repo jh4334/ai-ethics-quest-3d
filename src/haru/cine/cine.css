@@ -931,6 +931,16 @@
 .haru .scenelist li b {
   font-size: 1.15rem;
 }
+.haru .st-exit {
+  position: absolute;
+  right: 62px;
+  top: 2px;
+  height: 44px;
+  padding: 0 8px;
+  color: #ffd97a;
+  text-decoration: underline;
+  z-index: 7;
+}
 .haru .st-mute {
   position: absolute;
   right: 12px;
@@ -1003,5 +1013,96 @@
   .haru .ch-voice.on .wave u,
   .haru .st-ticket.hand i {
     animation: none;
+  }
+}
+
+.haru .st-bar.upper {
+  padding-right: 56px;
+}
+.haru .cine:has(.st-exit) .st-bar.upper {
+  padding-right: 148px;
+}
+.haru .st-bar.lower:has(.st-choice, .st-cap) {
+  height: auto;
+  min-height: 150px;
+  padding-block: 8px;
+  max-height: calc(100% - 48px);
+  overflow-y: auto;
+  align-items: safe center;
+}
+.haru .st-cap {
+  min-height: 134px;
+  height: auto;
+}
+.haru .st-choice {
+  align-self: stretch;
+}
+.haru .st-choice.n3 {
+  align-self: center;
+}
+@media (max-height: 620px) {
+  .haru .st-bar.lower:has(.st-choice, .st-cap) {
+    min-height: 116px;
+  }
+  .haru .st-cap {
+    min-height: 100px;
+  }
+  .haru .st-cap,
+  .haru .st-hold b,
+  .haru .st-look b {
+    font-size: 1.05rem;
+  }
+  .haru .st-record {
+    padding: 10px 16px;
+    top: auto;
+    bottom: 136px;
+  }
+  .haru .st-record b {
+    font-size: 2rem;
+  }
+  .haru .st-record p {
+    font-size: 1.05rem;
+  }
+}
+@media (max-width: 640px) {
+  .haru .st-bar.upper {
+    font-size: 0.86rem;
+    word-break: keep-all;
+  }
+  .haru .st-choice {
+    gap: 6px;
+  }
+  .haru .st-look,
+  .haru .st-hold {
+    padding: 6px;
+    word-break: keep-all;
+  }
+  .haru .st-cap {
+    font-size: 1.05rem;
+    gap: 2px;
+  }
+  .haru .cine:has(.n3) .st-bar.lower {
+    height: auto;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .haru .st-choice.n3 {
+    flex-direction: row;
+  }
+  .haru .st-choice.n3 > * {
+    flex: 1;
+  }
+  .haru .ch-phone {
+    top: 52px;
+  }
+  .haru .st-ticket {
+    width: 42vw;
+    margin-left: -21vw;
+    padding: 6px 12px;
+  }
+  .haru .st-ticket p,
+  .haru .st-ticket.hand p {
+    font-size: 2rem;
+    margin: 6px 0;
   }
 }
