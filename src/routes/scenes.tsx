@@ -4,6 +4,7 @@ import { Cine } from "@/haru/cine/Cine";
 import type { Ctx } from "@/haru/cine/scenes";
 import { Link } from "@/link";
 import { WEEKS } from "@/haru/raise/data";
+import { RaiseDot } from "./index";
 
 const PATHS: (Ctx & { label: string })[] = [
   {
@@ -24,22 +25,22 @@ const PATHS: (Ctx & { label: string })[] = [
 export function Scenes() {
   const [week, setWeek] = useState<number | null>(null);
   const [path, setPath] = useState(0);
+  const [lastWeek, setLastWeek] = useState<number | null>(null);
   const p = PATHS[path] ?? PATHS[0]!;
+  const exit = () => {
+    setLastWeek(week);
+    setWeek(null);
+  };
+  if (week === 1) return <RaiseDot onPreviewExit={exit} />;
   return (
     <div className="haru">
       {week ? (
-        <Cine
-          week={week}
-          ctx={{ ...p, choices: p.choices.slice(0, week - 1) }}
-          nextLabel="목록으로"
-          onPick={() => {}}
-          onNext={() => setWeek(null)}
-        />
+        <Cine week={week} ctx={p} nextLabel="목록으로" onNext={exit} />
       ) : (
         <main className="book scenelist">
           <h1>장면 골라 보기</h1>
           <p>
-            수업 전에 장면만 미리 볼 수 있어요. 앞에서 무엇을 골랐는지에 따라 대사가 달라집니다.
+            학생의 진행 기록은 바뀌지 않아요. 2주차부터는 앞에서 고른 길에 따라 대사가 달라집니다.
           </p>
           <div className="btnrow">
             {PATHS.map((x, i) => (
@@ -55,9 +56,9 @@ export function Scenes() {
             ))}
           </div>
           <ol>
-            {WEEKS.slice(1).map((w) => (
+            {WEEKS.map((w) => (
               <li key={w.n}>
-                <button onClick={() => setWeek(w.n)} data-week={w.n}>
+                <button autoFocus={lastWeek === w.n} onClick={() => setWeek(w.n)} data-week={w.n}>
                   <b>
                     {w.n}주차 · {w.title}
                   </b>

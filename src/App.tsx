@@ -7,7 +7,11 @@ import { Story } from "@/story/Story";
 import { RaiseDot } from "@/routes/index";
 import { HaruChapter1 } from "@/routes/puzzle";
 import { Scenes } from "@/routes/scenes";
-import { TeacherBoard } from "@/routes/teacher";
+
+// 학생이 이야기만 읽을 때는 교사용 QR 판독기를 내려받지 않는다.
+const TeacherBoard = lazy(() =>
+  import("@/routes/teacher").then(({ TeacherBoard }) => ({ default: TeacherBoard })),
+);
 
 // 3D는 무거우므로 그 화면을 열 때만 내려받는다
 const Gate3D = lazy(() => import("@/proto/Gate3D"));

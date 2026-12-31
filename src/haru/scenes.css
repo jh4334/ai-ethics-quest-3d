@@ -144,6 +144,12 @@
   opacity: 0.75;
 }
 
+@media (min-width: 861px) {
+  .haru .look .sayline:has(.btn) {
+    padding-right: 220px;
+  }
+}
+
 /* 대면 */
 .haru .duel::before {
   content: "";
@@ -374,7 +380,43 @@
 
 @media (max-width: 860px) {
   .haru .fullscene {
-    min-height: 640px;
+    min-height: 540px;
+  }
+  .haru .look {
+    min-height: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .haru .look :is(.lookgoal, .spot, .sayline) {
+    position: relative;
+    inset: auto;
+    transform: none;
+  }
+  .haru .lookgoal {
+    align-self: center;
+  }
+  .haru .spot {
+    margin-inline: 4%;
+  }
+  .haru .spot-list {
+    align-self: flex-end;
+  }
+  .haru .look .sayline {
+    margin-top: auto;
+  }
+  .haru .sayline {
+    padding: 12px 16px;
+    font-size: 1.05rem;
+  }
+  .haru .sayline em {
+    position: static;
+    align-self: flex-end;
+  }
+  .haru .htrack {
+    width: min(38vw, 170px);
   }
   .haru .actor.left {
     height: 170px;
@@ -401,17 +443,6 @@
   .haru .looker {
     height: 170px;
   }
-  .haru .spot-board {
-    left: 4%;
-  }
-  .haru .spot-sketch {
-    top: 42%;
-    left: 6%;
-  }
-  .haru .spot-list {
-    left: auto;
-    right: 4%;
-  }
   .haru .look .sayline .btn {
     position: static;
     transform: none;
@@ -424,5 +455,36 @@
 @media (prefers-reduced-motion: reduce) {
   .haru .spot i {
     animation: none !important;
+  }
+}
+
+@media (max-width: 540px) {
+  .haru .titledot {
+    height: clamp(90px, 24svh, 190px);
+  }
+  .haru .duel {
+    min-height: 490px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .haru .words,
+  .haru .duel .sayline {
+    position: relative;
+    inset: auto;
+    transform: none;
+  }
+  .haru .words {
+    margin: 76px auto 0;
+  }
+  .haru .duel .sayline {
+    margin-top: auto;
+  }
+  .haru .word {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .haru .word b {
+    font-size: 1.15rem;
   }
 }

@@ -634,7 +634,11 @@
   min-height: 40px;
 }
 .haru .share code {
-  font-size: 0.75rem;
+  display: block;
+  padding-block: 6px;
+  user-select: all;
+  -webkit-user-select: all;
+  font-size: 0.9rem;
   color: var(--ink2);
   word-break: break-all;
 }
@@ -1193,7 +1197,7 @@
   border-style: dashed;
   box-shadow: none;
   background: #efe7d6;
-  color: #8b8170;
+  color: #625947;
   cursor: not-allowed;
 }
 .haru .choice .lockhint {
@@ -1377,7 +1381,7 @@
   border: 2px solid var(--ink);
   background: #fffdf6;
   border-radius: 99px;
-  min-height: 40px;
+  min-height: 44px;
   min-width: 44px;
   padding: 4px 12px;
   font-size: 1rem;
@@ -1576,7 +1580,7 @@
   font-size: 2.2rem;
 }
 .haru .stamp.tired {
-  color: #8b8170;
+  color: #625947;
 }
 .haru .dtext {
   font-size: 0.85rem;
@@ -1684,7 +1688,7 @@
   border-style: dashed;
   box-shadow: none;
   background: #efe7d6;
-  color: #8b8170;
+  color: #625947;
   cursor: not-allowed;
 }
 .haru .timer {
@@ -1746,6 +1750,9 @@
 }
 
 /* 대사창 초상화 */
+.haru .vn > .vntalk {
+  position: absolute;
+}
 .haru .vntalk {
   padding-left: 170px;
   min-height: 120px;
@@ -1769,9 +1776,16 @@
 }
 
 /* 갤러리 */
-.haru .overlay {
-  position: absolute;
+.haru dialog.overlay[open] {
+  position: fixed;
   inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  color: var(--ink);
+  grid-template-rows: minmax(0, 1fr);
   background: #1a2140cc;
   z-index: 40;
   display: grid;
@@ -1819,7 +1833,7 @@
   align-items: center;
   text-align: center;
   background: #efe7d6;
-  color: #8b8170;
+  color: #625947;
   min-height: 150px;
 }
 .haru .gcard.seen {
@@ -1847,7 +1861,7 @@
   border-radius: 99px;
   padding: 4px 12px;
   font-size: 0.85rem;
-  color: #8b8170;
+  color: #625947;
 }
 .haru .hitem.seen {
   border: 2px solid var(--ink);
@@ -1885,11 +1899,6 @@
 .haru .eventscene .choosebox {
   position: relative;
   z-index: 1;
-}
-
-/* 갤러리는 화면 기준으로 띄워 스크롤 위치와 상관없이 보이게 한다 */
-.haru .overlay {
-  position: fixed;
 }
 
 /* 교사 화면: 수업(반·회차) 구분, 예시 안내, 저장 경고 */
@@ -1944,4 +1953,89 @@
   font-size: 0.85rem;
   color: var(--ink2);
   padding: 10px;
+}
+
+.haru :is(button, a, select, input, .flowwrap):focus-visible {
+  outline: 3px solid #267bc0;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+.haru .vn .btnrow {
+  justify-content: center;
+}
+.haru .top .chip,
+.haru .iconbtn {
+  flex: none;
+  white-space: nowrap;
+}
+.haru .top h1,
+.haru .logo,
+.haru .tag {
+  word-break: keep-all;
+}
+@media (max-width: 540px) {
+  .haru {
+    padding: 6px;
+    min-height: 100svh;
+  }
+  .haru .book {
+    min-height: calc(100svh - 12px);
+  }
+  .haru .top {
+    padding: 8px;
+    gap: 6px;
+  }
+  .haru .hud h1 {
+    font-size: 1rem;
+    flex: 1;
+  }
+  .haru .hud .chip {
+    display: none;
+  }
+  .haru .iconbtn {
+    padding: 4px 8px;
+  }
+  .haru .center,
+  .haru .teach .col {
+    padding: 12px;
+  }
+  .haru .titlescreen {
+    gap: 10px;
+  }
+  .haru .titlescreen .btn {
+    padding: 8px 10px;
+  }
+  .haru .logo {
+    font-size: clamp(1.7rem, 8.6vw, 2.8rem);
+  }
+  .haru .tag {
+    padding: 6px 10px;
+  }
+  .haru .path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .haru .vn > .vntalk {
+    bottom: 12px;
+  }
+  .haru .evcard {
+    padding: 16px;
+    word-break: keep-all;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .haru *,
+  .haru *::before,
+  .haru *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.haru .teach #manual + button {
+  margin-top: 8px;
+  width: 100%;
+}
+.haru .book .top .goal,
+.haru .teach [role="status"] {
+  overflow-wrap: anywhere;
 }
