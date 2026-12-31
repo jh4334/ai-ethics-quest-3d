@@ -96,7 +96,10 @@ export function Player<Cut extends string>({
       return;
     }
     main
-      .querySelector<HTMLElement>(".dot-panel, .s1-desk input, .s1-desk button:enabled")
+      .querySelector<HTMLElement>(
+        // 끝 화면에서는 단추에 바로 초점을 두지 않아, 엔터를 한 번 더 눌러도 처음으로 돌아가지 않는다.
+        ".dot-panel, .dot-ending[tabindex], .s1-desk input, .s1-desk button:enabled",
+      )
       ?.focus({ preventScroll: true });
     if (sound.current) play(sound.current);
     else if (step === "morning") unlock();

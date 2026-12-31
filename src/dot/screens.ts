@@ -141,16 +141,20 @@ export function screen(
       const active = i === current;
       const recommend = step === "recommend";
       const offset = size * 1.3;
+      const value = step === "tomorrow" ? lines4.tomorrow.text : lines[step].text;
+      // 긴 기록은 세로 화면에서도 칸 안에 들어오게 줄인다.
+      p.font = "600 " + size * (recommend ? 1.26 : 1) + 'px "Malgun Gothic", monospace';
+      const fit = Math.min(1, (w - offset * 1.5) / p.measureText(value).width);
       p.fillStyle = active ? "#5ba2dc35" : "#75bce711";
       p.fillRect(0, y - 39, w, 78);
       p.fillStyle = active ? white : "#7eb2cd98";
       p.fillRect(0, y - 39, 4, 78);
       text(
-        step === "tomorrow" ? lines4.tomorrow.text : lines[step].text,
+        value,
         offset,
         y,
         recommend ? white : active ? "#cef7ff" : "#afd3e6",
-        size * (recommend ? 1.26 : 1),
+        size * (recommend ? 1.26 : 1) * fit,
       );
       if (step === "approval") {
         const mask = offset + p.measureText("승인: ").width;

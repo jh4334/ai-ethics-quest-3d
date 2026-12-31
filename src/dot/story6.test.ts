@@ -206,6 +206,12 @@ describe("도트가 된 하루 6장 축제", () => {
     clearYesterday();
   });
 
+  it("맡은 분이 아픈 금요일의 줄에는 당번으로 고를 수 있는 분의 이름을 적지 않는다", () => {
+    const names = ["한 선생님", "박 주무관님"];
+    for (const step of ["openRead", "openBox", "offRead", "ring"] as const)
+      for (const name of names) expect(lineAt(step).text).not.toContain(name);
+  });
+
   it("각 선택은 고를 때까지 넘어가지 않고 포스터마다 이름을 묻는 말과 단추가 맞다", () => {
     const questions = {
       dot: "짧은 날개 옆에",

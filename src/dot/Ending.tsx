@@ -84,7 +84,7 @@ export function Ending({
   }[chapter];
   const summary = step === "summary";
   return (
-    <section className="dot-ending">
+    <section className="dot-ending" tabIndex={summary ? undefined : -1}>
       <div>
         <h1>{summary ? lines.summary.text : title}</h1>
         {summary ? (
@@ -138,7 +138,7 @@ export function Ending({
               </ol>
             ) : chapter === 3 ? (
               <ol>
-                <li>도트가 서른 장을 섞어 그렸어요. 이 포스터는 누가 그린 그림일까요?</li>
+                <li>도트가 서른 장을 섞어 그린 그림이 있었어요. 그 그림은 누가 그린 걸까요?</li>
                 <li>
                   "써도 좋아요"라고 했는데 생각하지 못한 방법으로 쓰였다면, 누구에게 뭐라고 말하고
                   싶나요?

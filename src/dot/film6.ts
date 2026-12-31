@@ -166,7 +166,7 @@ function onWall(p: Pen, art: Art, { W, M, tall, shot, progress }: View, state: S
     names ? 4280 : dot ? 2830 : 1850,
     W *
       (choice && !tall ? 0.42 : 0.93) *
-      (names ? 3.9 : dot ? 1.8 : step === "originalWrite" ? 1.24 : 1.95),
+      (names ? 3.9 : dot ? (tall ? 1.3 : 1.8) : step === "originalWrite" ? 1.24 : 1.95),
   );
   const h = (zoom * 900) / 354;
   const focusY = names ? 687 : dot ? 323 : 722;
@@ -208,8 +208,11 @@ function onWall(p: Pen, art: Art, { W, M, tall, shot, progress }: View, state: S
     p.textBaseline = "middle";
     p.font = "bold 152" + type;
     p.fillText("가을 축제", 600, -205);
-    p.font = "600 84" + type;
-    p.fillText("토요일 10시", 600, 1150);
+    // 가까이 다가간 컷에서는 이 글이 자막과 선택지 뒤에 겹치므로 멀리서만 보인다.
+    if (wide || hang) {
+      p.font = "600 84" + type;
+      p.fillText("토요일 10시", 600, 1150);
+    }
   }
   poster(p, art, pick, 0, 0, 1200, 736);
   p.strokeStyle = p.fillStyle = "#e4d5bc";

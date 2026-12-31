@@ -72,7 +72,7 @@ export const lines = {
   schedule: { who: "화면", text: "오늘 17시 17분. 정리 추천." },
   here: { text: "오늘은 내가 그 자리에 있다." },
 
-  look: { text: "" },
+  look: { text: "한 곳만 볼 수 있다." },
   store: { who: "화면", text: "다음 열림: 오늘 17시. 다시 읽기 14분." },
   locked: { text: "선생님 열쇠로도 열리지 않는다.", next: "five" },
   gym: { who: "한 선생님", text: "이것만 달고 갈게요!" },
@@ -121,7 +121,7 @@ export const lines = {
   reason: { who: "화면", text: "이유: 확인서 0건. 9명 모두." },
   two: { text: "둘은 정말 전학을 갔대." },
   who: { text: "그런데 누구지?" },
-  familiar: { text: "아는 이름이 넷이다. 하나는 문에서 만난 6학년이다." },
+  familiar: { text: "아는 이름이 넷이다. 하나는 아침마다 교문에서 보던 6학년이다." },
   pull: { text: "그 이름을 끌어내 본다" },
   back: { text: "손을 놓자 제자리로 돌아간다." },
   separate: { who: "화면", text: "한 사람만 따로 고를 수 없습니다." },
